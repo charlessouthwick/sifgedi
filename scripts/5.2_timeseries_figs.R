@@ -625,7 +625,6 @@ spc_vars <- c(
   "mean_cire",
   "mean_chlcar",
   "mean_car",
-  "mean_pri",
   "mean_ccip",
   "mean_ccim",
   "mean_pri",
@@ -785,7 +784,8 @@ spc_p <- spc_long %>%
     se = TRUE,
     alpha = 0.2
   ) +
-  ylim(-60,54)+
+  #ylim(-60,54)+
+  coord_cartesian(ylim = c(-60, 54))+
   facet_wrap(~ georeg_agg, scales = "free_x") +
   custom_annotate3(-60)+
   scale_color_manual(values = spc_plot_cols, labels = spc_varlabs) +
@@ -948,7 +948,7 @@ set.seed(42)
 zerr_p <- zerr_long %>% 
   dplyr::filter(!variable %in% c("phiftr")) %>% 
   ggplot(., aes(x = cor, y = rmse, color = variable, shape = variable)) +
-  geom_hline(yintercept = sqrt(2), linetype = "dotted", alpha = 0.45) +
+  #geom_hline(yintercept = sqrt(2), linetype = "dotted", alpha = 0.45) +
   geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.4) +
   geom_errorbarh(aes(xmin = rlo, xmax = rhi),
                  height = 0, linewidth = 0.5, alpha = 0.55) +
@@ -1028,6 +1028,8 @@ zerr_tab <- zerr_long %>%
 
 print(zerr_tab, n = 32)
 
+
+#Save as a word doc
 library(flextable)
 library(officer)
 

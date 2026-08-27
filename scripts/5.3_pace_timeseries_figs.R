@@ -317,7 +317,7 @@ plot_pri_geo
 plot_cci_geo <- create_yr_plot(df_yr_georeg_summ, 
                                x_var = "doy", 
                                y_var = "mean_cci", 
-                               y_label = "CCI", 
+                               y_label = expression(atop("CCI", "(PACE: '24-'25)")),
                                se_var = "se_cci", 
                                color_vals = cci_col, 
                                facet_var = "georeg") + 
@@ -343,7 +343,7 @@ plot_ndvi_geo
 plot_cire_geo <- create_yr_plot(df_yr_georeg_summ, 
                                x_var = "doy", 
                                y_var = "mean_cire", 
-                               y_label = expression("CI"[re]), 
+                               y_label = expression(atop(CI[re], "(PACE: '24-'25)")),
                                se_var = "se_cire", 
                                color_vals = cire_col, 
                                facet_var = "georeg") + 
@@ -356,7 +356,7 @@ plot_cire_geo
 plot_car_geo <- create_yr_plot(df_yr_georeg_summ, 
                                   x_var = "doy", 
                                   y_var = "mean_car", 
-                                  y_label = "Car", 
+                                  y_label = expression(atop("Car", "(PACE: '24-'25)")), 
                                   se_var = "se_car", 
                                   color_vals = car_col, 
                                   facet_var = "georeg") + 
@@ -369,7 +369,7 @@ plot_car_geo
 plot_chlcar_geo <- create_yr_plot(df_yr_georeg_summ, 
                                x_var = "doy", 
                                y_var = "mean_chlcar", 
-                               y_label = "Chl:Car", 
+                               y_label = expression(atop("Chl:Car", "(PACE: '24-'25)")),
                                se_var = "se_chlcar", 
                                color_vals = chlcar_col, 
                                facet_var = "georeg") + 
@@ -397,7 +397,12 @@ plot_sifpar_geo
 plot_sifparm_geo <- create_yr_plot(gedi_yr_georeg_summ, 
                                   x_var = "doymin", 
                                   y_var = "mean_sif_parm", 
-                                  y_label = expression("SIF/PAR MOD ("*sr^{-1}*"·"*nm^{-1}*")"), 
+                                  y_label = expression(
+                                    atop(
+                                      "SIF/PAR (" * sr^{-1} * "·" * nm^{-1} * ")",
+                                      "('19-'21)"
+                                    )
+                                  ),
                                   se_var = "se_sif_parm", 
                                   color_vals = sif_col, 
                                   facet_var = "georeg") + 
@@ -448,7 +453,7 @@ carplot <- plot_car_geo + theme(axis.title.x = element_blank(),
 chlcarplot <- plot_chlcar_geo + theme(strip.text = element_blank())
 priplot <- plot_pri_geo + theme(strip.text = element_blank())
 
-georeg_plot <- sifparmplot / cciplot / cireplot / chlcarplot +
+georeg_plot <- sifparmplot / cciplot / cireplot / carplot / chlcarplot +
   plot_layout(guides = "collect")+
   plot_annotation(tag_levels = 'a',
                   tag_prefix = '(',
@@ -459,5 +464,6 @@ georeg_plot
 #Note PRI plot looks very similar to Chl:Car plot. Data not shown in figure.
 
 #ggsave(paste0(figdir, "/PACE_georeg_trends.png"), georeg_plot, dpi = 300, width = 11, height = 8)
-ggsave(paste0(figdir, "/PACE_georeg_trends_v2jun23.tiff"), georeg_plot, device = 'tiff', units = 'in', dpi = 600, width = 11, height = 8, compression = 'lzw')
+ggsave(paste0(figdir, "/PACE_georeg_trends_v2aug17.tiff"), georeg_plot, device = 'tiff', units = 'in', dpi = 600, width = 11, height = 8, compression = 'lzw')
+ggsave(paste0(figdir, "/PACE_georeg_trends_v2aug17.png"), georeg_plot, device = 'png', units = 'in', dpi = 600, width = 11, height = 8)
 
