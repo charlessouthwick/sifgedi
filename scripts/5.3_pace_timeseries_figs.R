@@ -466,4 +466,5 @@ georeg_plot
 #ggsave(paste0(figdir, "/PACE_georeg_trends.png"), georeg_plot, dpi = 300, width = 11, height = 8)
 ggsave(paste0(figdir, "/PACE_georeg_trends_v2aug17.tiff"), georeg_plot, device = 'tiff', units = 'in', dpi = 600, width = 11, height = 8, compression = 'lzw')
 ggsave(paste0(figdir, "/PACE_georeg_trends_v2aug17.png"), georeg_plot, device = 'png', units = 'in', dpi = 600, width = 11, height = 8)
+ggsave(paste0(figdir, "/PACE_georeg_trends_v2aug17.pdf"), georeg_plot, device = grDevices::cairo_pdf, units = 'in', dpi = 600, width = 11, height = 8)
 

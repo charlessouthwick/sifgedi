@@ -593,7 +593,7 @@ georeg_plot
 #ggsave(paste0(figdir, "/multiyear_georeg_abs_trends.png"), georeg_plot, dpi = 300, width = 14, height = 11)
 ggsave(paste0(figdir, "/multiyear_georeg_abs_trends_v2aug17.tiff"), device = 'tiff', georeg_plot, dpi = 600, width = 14.5, height = 12, compression = 'lzw')
 ggsave(paste0(figdir, "/multiyear_georeg_abs_trends_v2aug17.png"), device = 'png', georeg_plot, dpi = 600, width = 14.5, height = 12)
-
+ggsave(paste0(figdir, "/multiyear_georeg_abs_trends_v2aug17.pdf"), device = grDevices::cairo_pdf, georeg_plot, dpi = 600, width = 14.5, height = 12)
 
 ##
 ### Figure 3. Percent change plots --------------------------------
@@ -806,7 +806,7 @@ spc_p
 
 ggsave(paste0(figdir, "/perc_chg_georeg_cci_gam_v2aug17.tiff"), device = 'tiff', spc_p, dpi = 600, width = 13, height = 8, compression = 'lzw')
 ggsave(paste0(figdir, "/perc_chg_georeg_cci_gam_v2aug17.png"), device = 'png', spc_p, dpi = 600, width = 13, height = 8)
-
+ggsave(paste0(figdir, "/perc_chg_georeg_cci_gam_v2aug17.pdf"), device = 'pdf', spc_p, dpi = 600, width = 13, height = 8)
 
 #Figure 4 and Supplemental. Corr vs RMSE plots (percent change) -------------------------------------------
 #We'll use Correlation and RMSE for this.
@@ -990,6 +990,7 @@ zerr_p
 
 ggsave(paste0(figdir, "/corr_rmse_zscores_v2aug17.tiff"), device = 'tiff', zerr_p, dpi = 600, width = 10, height = 6, compression = 'lzw')
 ggsave(paste0(figdir, "/corr_rmse_zscores_v2aug17.png"), device = 'png', zerr_p, dpi = 600, width = 10, height = 6)
+ggsave(paste0(figdir, "/corr_rmse_zscores_v2aug17.pdf"), device = 'pdf', zerr_p, dpi = 600, width = 10, height = 6)
 
 #Supplemental table associated with z-scores:
 zerr_nice <- zerr_long %>% 
@@ -1215,6 +1216,7 @@ perr_p
 
 ggsave(paste0(figdir, "/corr_rmse_perc_chg_supp_v2aug17.tiff"), device = 'tiff', perr_p, dpi = 600, width = 10, height = 6, compression = 'lzw')
 ggsave(paste0(figdir, "/corr_rmse_perc_chg_supp_v2aug17.png"), device = 'png', perr_p, dpi = 600, width = 10, height = 6)
+ggsave(paste0(figdir, "/corr_rmse_perc_chg_supp_v2aug17.pdf"), device = 'pdf', perr_p, dpi = 600, width = 10, height = 6)
 
 
 #Figure S1&S2:  SIF-derived metrics as time series ------------------------------------
@@ -1385,8 +1387,11 @@ ggsave(paste0(figdir, "/sif_derivs_supp_v2aug17.tiff"), sifderiv, units='in', de
 ggsave(paste0(figdir, "/sif_derivs_small_supp_v2aug17.tiff"), sifderiv2, units='in', device = 'tiff', dpi = 600, width=10, height=9, compression = 'lzw')
 ggsave(paste0(figdir, "/sif_drivers_supp_v2aug17.tiff"), sifderiv3, units='in', device = 'tiff', dpi = 600, width=, height=10, compression = 'lzw')
 ggsave(paste0(figdir, "/sif_derivs_supp_v2aug17.png"), sifderiv, units='in', dpi = 600, width=12, height=9)
+ggsave(paste0(figdir, "/sif_derivs_supp_v2aug17.pdf"), sifderiv, units='in', dpi = 600, width=12, height=9)
 ggsave(paste0(figdir, "/sif_derivs_small_supp_v2aug17.png"), sifderiv2, units='in', dpi = 600, width=10, height=9)
+ggsave(paste0(figdir, "/sif_derivs_small_supp_v2aug17.pdf"), sifderiv2, units='in', dpi = 600, width=10, height=9)
 ggsave(paste0(figdir, "/sif_drivers_supp_v2aug17.png"), sifderiv3, units='in', dpi = 600, width=, height=10)
+ggsave(paste0(figdir, "/sif_drivers_supp_v2aug17.pdf"), sifderiv3, units='in', dpi = 600, width=, height=10)
 
 ##
 # Figure S5: US and TOC PAI -------------------------------
@@ -1437,9 +1442,9 @@ pai_can_ts <- ggplot(data = pai_long, aes(x = doymin, y = pai_value, color = pai
 
 pai_can_ts
 
-ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v2aug17.png"), device = 'png', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6)
 ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v2aug17.tiff"), device = 'tiff', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6, compression = 'lzw')
-
+ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v2aug17.png"), device = 'png', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6)
+ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v2aug17.pdf"), device = 'pdf', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6)
 
 
 

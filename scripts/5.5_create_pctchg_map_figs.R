@@ -91,8 +91,8 @@ lbls[length(lbls)] <- ">180"
 # Figure 1 -----------------------------------
 
 #png(paste0(figdir, "/new_fig1_rel_ampl_plots_v2aug17.png"), units = 'in', width = 7, height = 5, res = 600)
-tiff(paste0(figdir, "/new_fig1_rel_ampl_plots_v2aug17.tiff"), units = 'in', width = 7, height = 5, res = 600)
-
+#tiff(paste0(figdir, "/new_fig1_rel_ampl_plots_v2aug17.tiff"), units = 'in', width = 7, height = 5, res = 600)
+cairo_pdf(paste0(figdir, "/new_fig1_rel_ampl_plots_v2aug17.pdf"), width = 7, height = 5)
 
 par(mfrow = c(2, 2))
 
