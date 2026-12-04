@@ -8,6 +8,8 @@ rm(list=ls())
 library(tidyverse)
 library(viridis)
 library(patchwork)
+library(flextable)
+library(officer)
 
 #Setup --------------------------------------------------------
 
@@ -135,6 +137,8 @@ fesctr_col <- "#117733"
 cire_col <- "#D95F02" #"#EE3377"
 ccim_col <- "#0077BB" #"#1C9099"
 ccip_col <- "#33BBEE"
+car_col    <- "#EE3377"
+chlcar_col <- "#999933"
 
 # Colors for yearly data 
 yr_vir_pal <- viridis(n = 3, option = "C", end = 0.8)
@@ -591,9 +595,9 @@ georeg_plot
 
 #save plot
 #ggsave(paste0(figdir, "/multiyear_georeg_abs_trends.png"), georeg_plot, dpi = 300, width = 14, height = 11)
-ggsave(paste0(figdir, "/multiyear_georeg_abs_trends_v2aug17.tiff"), device = 'tiff', georeg_plot, dpi = 600, width = 14.5, height = 12, compression = 'lzw')
-ggsave(paste0(figdir, "/multiyear_georeg_abs_trends_v2aug17.png"), device = 'png', georeg_plot, dpi = 600, width = 14.5, height = 12)
-ggsave(paste0(figdir, "/multiyear_georeg_abs_trends_v2aug17.pdf"), device = grDevices::cairo_pdf, georeg_plot, dpi = 600, width = 14.5, height = 12)
+ggsave(paste0(figdir, "/multiyear_georeg_abs_trends_v3nov23.tiff"), device = 'tiff', georeg_plot, dpi = 600, width = 14.5, height = 12, compression = 'lzw')
+ggsave(paste0(figdir, "/multiyear_georeg_abs_trends_v3nov23.png"), device = 'png', georeg_plot, dpi = 600, width = 14.5, height = 12)
+ggsave(paste0(figdir, "/multiyear_georeg_abs_trends_v3nov23.pdf"), device = grDevices::cairo_pdf, georeg_plot, dpi = 600, width = 14.5, height = 12)
 
 ##
 ### Figure 3. Percent change plots --------------------------------
@@ -804,122 +808,13 @@ spc_p <- spc_long %>%
     strip.text = element_text(hjust = 0, face = "bold", size = rel(1.2)))
 spc_p
 
-ggsave(paste0(figdir, "/perc_chg_georeg_cci_gam_v2aug17.tiff"), device = 'tiff', spc_p, dpi = 600, width = 13, height = 8, compression = 'lzw')
-ggsave(paste0(figdir, "/perc_chg_georeg_cci_gam_v2aug17.png"), device = 'png', spc_p, dpi = 600, width = 13, height = 8)
-ggsave(paste0(figdir, "/perc_chg_georeg_cci_gam_v2aug17.pdf"), device = 'pdf', spc_p, dpi = 600, width = 13, height = 8)
+ggsave(paste0(figdir, "/Fig3_perc_chg_georeg_cci_gam_v3nov23.tiff"), device = 'tiff', spc_p, dpi = 600, width = 13, height = 8, compression = 'lzw')
+ggsave(paste0(figdir, "/Fig3_perc_chg_georeg_cci_gam_v3nov23.png"), device = 'png', spc_p, dpi = 600, width = 13, height = 8)
+ggsave(paste0(figdir, "/Fig3_perc_chg_georeg_cci_gam_v3nov23.pdf"), device = 'pdf', spc_p, dpi = 600, width = 13, height = 8)
 
-#Figure 4 and Supplemental. Corr vs RMSE plots (percent change) -------------------------------------------
-#We'll use Correlation and RMSE for this.
-zscore_df <- all_j %>%
-  group_by(georeg_agg) %>%
-  mutate(
-    across(
-      c(mean_sif_parm,
-        mean_fesc_tropo_refl,
-        mean_fesc,
-        mean_modis_lai,
-        mean_ccim,
-        mean_pai_toc,
-        mean_pai_us,
-        mean_cire,
-        mean_ccip,
-        mean_phifm_tropo_refl),
-      ~ (.-mean(., na.rm = TRUE)) / sd(., na.rm = TRUE), #calc z-score
-      .names = "{.col}_z"
-    )
-  ) %>%
-  ungroup()
-
-calc_metrics <- function(x, y) {
-  # Keep only observations where both variables are present
-  keep <- complete.cases(x, y)
-  x <- x[keep]
-  y <- y[keep]
-  
-  # Pearson correlation + 95% CI
-  ct <- cor.test(x, y, method = "pearson")
-  
-  c(
-    bias = mean(x - y),
-    rmse = sqrt(mean((x - y)^2)),
-    cor  = unname(ct$estimate),
-    rlo  = unname(ct$conf.int[1]),
-    rhi  = unname(ct$conf.int[2])
-  )
-}
-
-
-zscore_compare <- zscore_df %>%
-  group_by(georeg_agg) %>%
-  summarise(
-    fesctr = list(calc_metrics(mean_sif_parm_z, mean_fesc_tropo_refl_z)),
-    
-    fescm = list(calc_metrics(mean_sif_parm_z, mean_fesc_z)),
-    
-    phiftr = list(calc_metrics(mean_sif_parm_z, mean_phifm_tropo_refl_z)),
-    
-    modlai = list(calc_metrics(mean_sif_parm_z, mean_modis_lai_z)),
-    
-    ccim = list(calc_metrics(mean_sif_parm_z, mean_ccim_z)),
-    
-    paitoc = list(calc_metrics(mean_sif_parm_z, mean_pai_toc_z)),
-    
-    paius = list(calc_metrics(mean_sif_parm_z, mean_pai_us_z)),
-    
-    cire = list(calc_metrics(mean_sif_parm_z, mean_cire_z)),
-    
-    ccip = list(calc_metrics(mean_sif_parm_z, mean_ccip_z)),
-    
-    .groups = "drop"
-  ) %>%
-  
-  # Turn each named metric vector into separate columns
-  tidyr::unnest_wider(fesctr, names_sep = "_") %>%
-  tidyr::unnest_wider(fescm,  names_sep = "_") %>%
-  tidyr::unnest_wider(phiftr, names_sep = "_") %>%
-  tidyr::unnest_wider(modlai, names_sep = "_") %>%
-  tidyr::unnest_wider(ccim,   names_sep = "_") %>%
-  tidyr::unnest_wider(paitoc, names_sep = "_") %>%
-  tidyr::unnest_wider(paius,  names_sep = "_") %>%
-  tidyr::unnest_wider(cire,   names_sep = "_") %>%
-  tidyr::unnest_wider(ccip,   names_sep = "_") %>%
-  
-  # Rename from variable_metric to metric_variable
-  rename_with(
-    ~ sub("^(fesctr|fescm|phiftr|modlai|ccim|paitoc|paius|cire|ccip)_(.*)$",
-          "\\2_\\1", .x)
-  )
-
-zerr_long <- zscore_compare %>%
-  select(georeg_agg,
-         starts_with("bias"),
-         starts_with("rmse"),
-         starts_with("cor"),
-         starts_with("rlo"),
-         starts_with("rhi")
-  ) %>%
-  pivot_longer(
-    -georeg_agg,
-    names_to = c("metric", "variable"),
-    names_sep = "_",
-    values_to = "value"
-  ) %>%
-  pivot_wider(names_from = metric, values_from = value)
-
-#Refactor
-zerr_long <- zerr_long %>%
-  mutate(
-    georeg_agg = factor(
-      georeg_agg,
-      levels = c("NWA", "NOA","CA","Southern"),
-      labels = c("(a) Northwest Amz (largely aseasonal)", "(b) Northern Amz (quasi-bimodal)", "(c) Central Amz (somewhat seasonal)", "(d) Southern Amz (strongly seasonal)")
-    ),
-    variable = factor(
-      variable,
-      levels = c("fesctr", "fescm", "modlai", "paitoc", "paius", "ccim", "ccip", "cire", "phiftr")
-    )
-  )
-
+### Fig 5: CROSS-CORRELATION ANALYSIS ------------------------------------------
+# For offset quantification, shift each proxy circularly (DOY 353 wraps to DOY 1).
+# Positive offset = proxy LEADS SIF/PAR by k 16-day steps.
 
 var_labels <- list(
   fesctr = expression(paste("f"[paste(esc, "; ", TROPOrefl)])),
@@ -929,7 +824,9 @@ var_labels <- list(
   paius  = expression(paste(PAI[US])),
   ccim   = expression(paste("CCI"[MODIS])),
   ccip   = expression(paste("CCI"[PACE])),
-  cire   = expression(paste("CI"[paste(RE, "; ", PACE)]))
+  cire   = expression(paste("CI"[paste(RE, "; ", PACE)])),
+  car    = expression("Car"[PACE]),
+  chlcar = expression("Chl:Car"[PACE])
 )
 
 var_shapes <- c(
@@ -940,283 +837,157 @@ var_shapes <- c(
   paius  = 17,
   ccim   = 0,
   ccip   = 0,
-  cire   = 0
+  cire   = 0,
+  car    = 0,
+  chlcar = 0
 )
 
-#Note slight jitter!!
-set.seed(42)
-zerr_p <- zerr_long %>% 
-  dplyr::filter(!variable %in% c("phiftr")) %>% 
-  ggplot(., aes(x = cor, y = rmse, color = variable, shape = variable)) +
-  #geom_hline(yintercept = sqrt(2), linetype = "dotted", alpha = 0.45) +
+fig5_vars  <- c("fesctr", "fescm", "modlai", "paitoc", "paius", "ccim", "ccip", "cire")
+eco_levels <- c("NWA", "NOA", "CA", "Southern")
+eco_facet  <- c("(a) Northwest Amz (largely aseasonal)", "(b) Northern Amz (quasi-bimodal)",
+                "(c) Central Amz (somewhat seasonal)",  "(d) Southern Amz (strongly seasonal)")
+
+crosscor_vars <- c(fesctr = "mean_fesc_tropo_refl", fescm = "mean_fesc",
+               modlai = "mean_modis_lai", paitoc = "mean_pai_toc",
+               paius  = "mean_pai_us",   ccim  = "mean_ccim",
+               ccip   = "mean_ccip",     cire  = "mean_cire",
+               car = "mean_car",         chlcar = "mean_chlcar")
+
+crosscor_grid <- expand_grid(
+  georeg_agg = unique(all_j$georeg_agg),   # 4 ecoregions
+  variable   = names(crosscor_vars),       # n variables
+  lag        = -5:5                        # 11 offsets
+)
+crosscor_grid
+
+crosscor_df <- crosscor_grid
+crosscor_df$r <- NA_real_
+crosscor_df$rlo <- NA_real_
+crosscor_df$rhi <- NA_real_
+
+
+for (i in seq_len(nrow(crosscor_df))) {
+  reg <- crosscor_df$georeg_agg[i] #ecoregion
+  v <- crosscor_df$variable[i]     #var name
+  k <- crosscor_df$lag[i]          #lag step (-5:5)
+  
+  doy <- all_j %>% filter(georeg_agg == reg) %>% arrange(doymin) #23 rows in DOY order
+  var_colname <- crosscor_vars[[v]]
+  y <- doy[[var_colname]] #the variable's 23 values
+  n <- length(y)
+  y_shift <- y[((seq_len(n) - 1 - k) %% n) + 1] #create circular indices (wrapped around year)
+  
+  crosscor_df$r[i] <- cor(doy$mean_sif_parm, y_shift, use = "complete.obs")
+  # inside the loop, after computing crosscor_df$r[i]:
+  if (k == 0) {
+    ct <- cor.test(doy$mean_sif_parm, y_shift)
+    crosscor_df$rlo[i] <- ct$conf.int[1]
+    crosscor_df$rhi[i] <- ct$conf.int[2]
+  }
+}
+
+# Best-fit lag (max positive r) and gain over lag 0
+crosscor_best <- crosscor_df %>%
+  group_by(georeg_agg, variable) %>%
+  mutate(r0  = r[lag == 0],
+         rlo = rlo[lag == 0],
+         rhi = rhi[lag == 0]) %>%
+  slice_max(r, n = 1, with_ties = FALSE) %>%
+  ungroup() %>%
+  mutate(r_gain = r - r0)
+
+print(crosscor_best, n = 40)
+
+fig5_df <- crosscor_best %>%
+  filter(variable %in% fig5_vars) %>%
+  mutate(georeg_agg = factor(georeg_agg, levels = eco_levels, labels = eco_facet),
+         variable   = factor(variable, levels = fig5_vars))
+
+jit <- position_jitter(width = 0, height = 0.15, seed = 42)
+
+lag_p <- ggplot(fig5_df, aes(x = r0, y = lag, color = variable, shape = variable)) +
+  geom_hline(yintercept = 0, linetype = "dotted", alpha = 0.4) +
   geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.4) +
-  geom_errorbarh(aes(xmin = rlo, xmax = rhi),
-                 height = 0, linewidth = 0.5, alpha = 0.55) +
-  geom_point(size = 2.8, stroke = 1.1)+
-  
+  geom_errorbarh(aes(xmin = rlo, xmax = rhi), height = 0, linewidth = 0.5, alpha = 0.55,
+                 position = jit) +
+  geom_point(size = 2.8, stroke = 1.1, position = jit) +
   scale_color_manual(
-    values = c(
-      fesctr = fesctr_col,
-      fescm  = fescm_col,
-      modlai = mod_col,
-      paitoc = toc_col,
-      paius  = us_col,
-      ccim   = ccim_col,
-      ccip   = ccip_col,
-      cire   = cire_col,
-      phiftr = phif_col
-    ),
-    breaks = names(var_shapes),
-    labels = var_labels,
-    name = "RS Var. (z-score)"
+    values = c(fesctr = fesctr_col, fescm = fescm_col, modlai = mod_col, paitoc = toc_col,
+               paius = us_col, ccim = ccim_col, ccip = ccip_col, cire = cire_col),
+    breaks = fig5_vars, labels = var_labels[fig5_vars], name = "RS Var."
   ) +
-  
-  scale_shape_manual(
-    values = var_shapes,
-    breaks = names(var_shapes),
-    labels = var_labels,
-    name = "RS Var. (z-score)"
-  ) +
+  scale_shape_manual(values = var_shapes[fig5_vars], breaks = fig5_vars,
+                     labels = var_labels[fig5_vars], name = "RS Var.") +
+  scale_y_continuous(breaks = -5:5) +
   facet_wrap(~ georeg_agg) +
-  labs(
-    x = "Pearson correlation with SIF/PAR (z-score space)",
-    y = "RMSE (z-score space)"
-  ) +
-  theme_classic()+
-  theme(
-    strip.background = element_blank(),
-    strip.text = element_text(hjust = 0, face = "bold", size = rel(1.2)))
-zerr_p
+  labs(x = "Pearson r with SIF/PAR (at zero offset)",
+       y = "Best-fit offset (16-day periods)") + #positive means variable leads SIF/PAR
+  theme_classic() +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(hjust = 0, face = "bold", size = rel(1.2)))
+lag_p
 
-ggsave(paste0(figdir, "/corr_rmse_zscores_v2aug17.tiff"), device = 'tiff', zerr_p, dpi = 600, width = 10, height = 6, compression = 'lzw')
-ggsave(paste0(figdir, "/corr_rmse_zscores_v2aug17.png"), device = 'png', zerr_p, dpi = 600, width = 10, height = 6)
-ggsave(paste0(figdir, "/corr_rmse_zscores_v2aug17.pdf"), device = 'pdf', zerr_p, dpi = 600, width = 10, height = 6)
+ggsave(paste0(figdir, "/fig5_corr_offset_v3dec4.tiff"), lag_p, device = "tiff",
+       dpi = 600, width = 10, height = 6, compression = "lzw")
+ggsave(paste0(figdir, "/fig5_corr_offset_v3dec4.png"), lag_p, device = "png",
+       dpi = 600, width = 10, height = 6)
+ggsave(paste0(figdir, "/fig5_corr_offset_v3dec4.pdf"), lag_p, device = grDevices::cairo_pdf,
+       width = 10, height = 6)
 
-#Supplemental table associated with z-scores:
-zerr_nice <- zerr_long %>% 
-  dplyr::select(-bias) %>% 
-  dplyr::filter(variable != 'phiftr') %>% 
-  rename('Ecoregion' = georeg_agg,
-         'RS var.' = variable,
-         'RMSE' = rmse,
-         'Pearson r' = cor,
-         'CI low' = rlo,
-         'CI high' = rhi)
 
-print(zerr_nice, n = 32)
-
+## Table S2: zero offset correlation and best-fit offset (all variables) ----------------
+eco_names <- c(NWA = "Northwest", NOA = "Northern", CA = "Central", Southern = "Southern")
+var_order <- c(fig5_vars, "car", "chlcar")
 var_names <- c(
-  fesctr = "f_esc (TROPOMI refl.)",
-  fescm  = "f_esc (MODIS refl.)",
+  fesctr = "f_esc proxy (TROPOMI refl.)",
+  fescm  = "f_esc proxy (MODIS refl.)",
   modlai = "LAI (MODIS)",
   paitoc = "PAI (top-of-canopy)",
   paius  = "PAI (understory)",
   ccim   = "CCI (MODIS)",
   ccip   = "CCI (PACE)",
-  cire   = "CIre (PACE)"
+  cire   = "CIre (PACE)",
+  car    = "Car (PACE)",
+  chlcar = "Chl:Car (PACE)"
 )
 
-zerr_tab <- zerr_long %>%
-  filter(variable != "phiftr") %>%
+crosscor_tab <- crosscor_best %>%
+  mutate(georeg_agg = factor(georeg_agg, levels = eco_levels),
+         variable   = factor(variable, levels = var_order)) %>%
   arrange(georeg_agg, variable) %>%
   transmute(
-    Ecoregion   = str_remove(as.character(georeg_agg), "^\\([a-d]\\)\\s*"),
-    `RS var.`   = unname(var_names[as.character(variable)]),
-    RMSE        = sprintf("%.2f", rmse),
-    `Pearson r` = sprintf("%.2f", cor),
-    `95% CI`    = sprintf("%.2f to %.2f", rlo, rhi)
+    Ecoregion             = unname(eco_names[as.character(georeg_agg)]),
+    `Remote sensing variable`     = unname(var_names[as.character(variable)]),
+    `Pearson r (at zero offset)`   = sprintf("%.2f", r0),
+    `95% CI`              = sprintf("%.2f to %.2f", rlo, rhi),
+    `Best-fit offset (days)` = case_when(lag == 0  ~ "0",
+                                      lag == 5  ~ "\u2265 +80",
+                                      lag == -5 ~ "\u2264 \u221280",
+                                      TRUE      ~ sprintf("%+d", lag * 16L)),
+    `Pearson r (at best-fit offset)` = sprintf("%.2f", r)
   )
 
-print(zerr_tab, n = 32)
+print(crosscor_tab, n = 40)
 
+num_cols   <- c("Pearson r (at zero offset)", "95% CI", "Best-fit offset (days)", "Pearson r (at best-fit offset)")
+block_ends <- cumsum(rle(crosscor_tab$Ecoregion)$lengths)
 
-#Save as a word doc
-library(flextable)
-library(officer)
-
-# Row indices at which each ecoregion block ends (for horizontal rules in printing)
-block_ends <- cumsum(rle(zerr_tab$Ecoregion)$lengths)
-
-ft <- flextable(zerr_tab) %>%
-  merge_v(j = "Ecoregion") %>%                     # collapse repeated ecoregions
+ft_xc <- flextable(crosscor_tab) %>%
+  merge_v(j = "Ecoregion") %>%
   valign(j = "Ecoregion", valign = "top") %>%
   theme_booktabs() %>%
-  hline(i = head(block_ends, -1),
-        border = fp_border(color = "grey60", width = 0.5)) %>%
-  align(j = c("RMSE", "Pearson r", "95% CI"), align = "center", part = "all") %>%
+  hline(i = head(block_ends, -1), border = fp_border(color = "grey60", width = 0.5)) %>%
+  align(j = num_cols, align = "center", part = "all") %>%
   bold(part = "header") %>%
   font(fontname = "Times New Roman", part = "all") %>%
   fontsize(size = 8, part = "all") %>%
-  padding(padding.top = 1, padding.bottom = 1, part = "all") %>%   # tighter rows
-  line_spacing(space = 1, part = "all") %>%                        # no extra leading
+  padding(padding.top = 1, padding.bottom = 1, part = "all") %>%
+  line_spacing(space = 1, part = "all") %>%
   autofit()
 
-ft
+ft_xc
 
-save_as_docx(ft, path = paste0(figdir, "/supp_table_zscore_metrics.docx"))
-
-
-## Same, but now using percent change data (Supplemental)---------
-
-calc_metrics <- function(x, y) {
-  # Keep only observations where both variables are present
-  keep <- complete.cases(x, y)
-  x <- x[keep]
-  y <- y[keep]
-  
-  # Pearson correlation + 95% CI
-  ct <- cor.test(x, y, method = "pearson")
-  
-  c(
-    bias = mean(x - y),
-    rmse = sqrt(mean((x - y)^2)),
-    cor  = unname(ct$estimate),
-    rlo  = unname(ct$conf.int[1]),
-    rhi  = unname(ct$conf.int[2])
-  )
-}
-
-pctchg_compare <- all_j_spc %>%
-  group_by(georeg_agg) %>%
-  summarise(
-    fesctr = list(calc_metrics(mean_sif_parm_pct_chg, mean_fesc_tropo_refl_pct_chg)),
-    
-    fescm = list(calc_metrics(mean_sif_parm_pct_chg, mean_fesc_pct_chg)),
-    
-    phiftr = list(calc_metrics(mean_sif_parm_pct_chg, mean_phifm_tropo_refl_pct_chg)),
-    
-    modlai = list(calc_metrics(mean_sif_parm_pct_chg, mean_modis_lai_pct_chg)),
-    
-    ccim = list(calc_metrics(mean_sif_parm_pct_chg, mean_ccim_pct_chg)),
-    
-    paitoc = list(calc_metrics(mean_sif_parm_pct_chg, mean_pai_toc_pct_chg)),
-    
-    paius = list(calc_metrics(mean_sif_parm_pct_chg, mean_pai_us_pct_chg)),
-    
-    cire = list(calc_metrics(mean_sif_parm_pct_chg, mean_cire_pct_chg)),
-    
-    ccip = list(calc_metrics(mean_sif_parm_pct_chg, mean_ccip_pct_chg)),
-    
-    .groups = "drop"
-  ) %>%
-  
-  # Turn each named metric vector into separate columns
-  tidyr::unnest_wider(fesctr, names_sep = "_") %>%
-  tidyr::unnest_wider(fescm,  names_sep = "_") %>%
-  tidyr::unnest_wider(phiftr, names_sep = "_") %>%
-  tidyr::unnest_wider(modlai, names_sep = "_") %>%
-  tidyr::unnest_wider(ccim,   names_sep = "_") %>%
-  tidyr::unnest_wider(paitoc, names_sep = "_") %>%
-  tidyr::unnest_wider(paius,  names_sep = "_") %>%
-  tidyr::unnest_wider(cire,   names_sep = "_") %>%
-  tidyr::unnest_wider(ccip,   names_sep = "_") %>%
-  
-  # Rename from variable_metric to metric_variable
-  rename_with(
-    ~ sub("^(fesctr|fescm|phiftr|modlai|ccim|paitoc|paius|cire|ccip)_(.*)$",
-          "\\2_\\1", .x)
-  )
-
-#Long format
-perr_long <- pctchg_compare %>%
-  select(georeg_agg,
-         starts_with("bias"),
-         starts_with("rmse"),
-         starts_with("cor"),
-         starts_with("rlo"),
-         starts_with("rhi")) %>%
-  pivot_longer(
-    -georeg_agg,
-    names_to = c("metric", "variable"),
-    names_sep = "_",
-    values_to = "value"
-  ) %>%
-  pivot_wider(names_from = metric, values_from = value)
-
-#facet labels
-perr_long <- perr_long %>%
-  mutate(
-    georeg_agg = factor(
-      georeg_agg,
-      levels = c("NWA", "NOA","CA","Southern"),
-      labels = c("(a) Northwest Amz (largely aseasonal)", "(b) Northern Amz (quasi-bimodal)", "(c) Central Amz (somewhat seasonal)", "(d) Southern Amz (strongly seasonal)")
-    ),
-    variable = factor(
-      variable,
-      levels = c("fesctr", "fescm", "modlai", "paitoc", "paius", "ccim", "ccip", "cire", "phiftr")
-    )
-  )
-
-var_labels <- list(
-  fesctr = expression(paste("f"[paste(esc, "; ", TROPOrefl)])),
-  fescm  = expression(paste("f"[paste(esc, "; ", MODISrefl)])),
-  modlai = expression(paste("LAI"[MODIS])),
-  paitoc = expression(paste(PAI[TOC])),
-  paius  = expression(paste(PAI[US])),
-  ccim   = expression(paste("CCI"[MODIS])),
-  ccip   = expression(paste("CCI"[PACE])),
-  cire   = expression(paste("CI"[paste(RE, "; ", PACE)]))
-)
-
-var_shapes <- c(
-  fesctr = 2,
-  fescm  = 2,
-  modlai = 17,
-  paitoc = 17,
-  paius  = 17,
-  ccim   = 0,
-  ccip   = 0,
-  cire   = 0
-)
-
-#Now plot
-perr_p <- perr_long %>% 
-  dplyr::filter(!variable %in% c("phiftr")) %>% 
-  ggplot(., aes(x = cor, y = rmse, color = variable, shape = variable)) +
-  geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.4) +
-  geom_errorbarh(aes(xmin = rlo, xmax = rhi),
-                 height = 0, linewidth = 0.5, alpha = 0.55) +
-  #geom_point(size = 3, shape = 4, stroke = 1.3, position = position_jitter(width = 0.02, height = 0.02)) +
-  
-  geom_point(size = 2.8, stroke = 1.1)+
-  
-  scale_color_manual(
-    values = c(
-      fesctr = fesctr_col,
-      fescm  = fescm_col,
-      modlai = mod_col,
-      paitoc = toc_col,
-      paius  = us_col,
-      ccim   = ccim_col,
-      ccip   = ccip_col,
-      cire   = cire_col,
-      phiftr = phif_col
-    ),
-    breaks = names(var_shapes),
-    labels = var_labels,
-    name = "RS Var. (% chng.)"
-  ) +
-  
-  scale_shape_manual(
-    values = var_shapes,
-    breaks = names(var_shapes),
-    labels = var_labels,
-    name = "RS Var. (% chng.)"
-  ) +
-  facet_wrap(~ georeg_agg) +
-  labs(
-    x = "Pearson correlation with SIF/PAR (% change space)",
-    y = "RMSE (% change space)"
-  ) +
-  theme_classic()+
-  theme(
-    strip.background = element_blank(),
-    strip.text = element_text(hjust = 0, face = "bold", size = rel(1.2)))
-perr_p
-
-ggsave(paste0(figdir, "/corr_rmse_perc_chg_supp_v2aug17.tiff"), device = 'tiff', perr_p, dpi = 600, width = 10, height = 6, compression = 'lzw')
-ggsave(paste0(figdir, "/corr_rmse_perc_chg_supp_v2aug17.png"), device = 'png', perr_p, dpi = 600, width = 10, height = 6)
-ggsave(paste0(figdir, "/corr_rmse_perc_chg_supp_v2aug17.pdf"), device = 'pdf', perr_p, dpi = 600, width = 10, height = 6)
+save_as_docx(ft_xc, path = paste0(figdir, "/supp_table_S2_corr_lag_v3dec4.docx"))
 
 
 #Figure S1&S2:  SIF-derived metrics as time series ------------------------------------
@@ -1383,15 +1154,15 @@ sifderiv3
 
 #save plot
 #ggsave(paste0(figdir, "/sif_derivs_supp.png"), sifderiv, units='in', dpi = 300, width=11, height=8)
-ggsave(paste0(figdir, "/sif_derivs_supp_v2aug17.tiff"), sifderiv, units='in', device = 'tiff', dpi = 600, width=12, height=9, compression = 'lzw')
-ggsave(paste0(figdir, "/sif_derivs_small_supp_v2aug17.tiff"), sifderiv2, units='in', device = 'tiff', dpi = 600, width=10, height=9, compression = 'lzw')
-ggsave(paste0(figdir, "/sif_drivers_supp_v2aug17.tiff"), sifderiv3, units='in', device = 'tiff', dpi = 600, width=, height=10, compression = 'lzw')
-ggsave(paste0(figdir, "/sif_derivs_supp_v2aug17.png"), sifderiv, units='in', dpi = 600, width=12, height=9)
-ggsave(paste0(figdir, "/sif_derivs_supp_v2aug17.pdf"), sifderiv, units='in', dpi = 600, width=12, height=9)
-ggsave(paste0(figdir, "/sif_derivs_small_supp_v2aug17.png"), sifderiv2, units='in', dpi = 600, width=10, height=9)
-ggsave(paste0(figdir, "/sif_derivs_small_supp_v2aug17.pdf"), sifderiv2, units='in', dpi = 600, width=10, height=9)
-ggsave(paste0(figdir, "/sif_drivers_supp_v2aug17.png"), sifderiv3, units='in', dpi = 600, width=, height=10)
-ggsave(paste0(figdir, "/sif_drivers_supp_v2aug17.pdf"), sifderiv3, units='in', dpi = 600, width=, height=10)
+ggsave(paste0(figdir, "/sif_derivs_supp_v3nov23.tiff"), sifderiv, units='in', device = 'tiff', dpi = 600, width=12, height=9, compression = 'lzw')
+ggsave(paste0(figdir, "/sif_derivs_small_supp_v3nov23.tiff"), sifderiv2, units='in', device = 'tiff', dpi = 600, width=10, height=9, compression = 'lzw')
+ggsave(paste0(figdir, "/sif_drivers_supp_v3nov23.tiff"), sifderiv3, units='in', device = 'tiff', dpi = 600, width=, height=10, compression = 'lzw')
+ggsave(paste0(figdir, "/sif_derivs_supp_v3nov23.png"), sifderiv, units='in', dpi = 600, width=12, height=9)
+ggsave(paste0(figdir, "/sif_derivs_supp_v3nov23.pdf"), sifderiv, units='in', dpi = 600, width=12, height=9)
+ggsave(paste0(figdir, "/sif_derivs_small_supp_v3nov23.png"), sifderiv2, units='in', dpi = 600, width=10, height=9)
+ggsave(paste0(figdir, "/sif_derivs_small_supp_v3nov23.pdf"), sifderiv2, units='in', dpi = 600, width=10, height=9)
+ggsave(paste0(figdir, "/sif_drivers_supp_v3nov23.png"), sifderiv3, units='in', dpi = 600, width=, height=10)
+ggsave(paste0(figdir, "/sif_drivers_supp_v3nov23.pdf"), sifderiv3, units='in', dpi = 600, width=, height=10)
 
 ##
 # Figure S5: US and TOC PAI -------------------------------
@@ -1442,185 +1213,9 @@ pai_can_ts <- ggplot(data = pai_long, aes(x = doymin, y = pai_value, color = pai
 
 pai_can_ts
 
-ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v2aug17.tiff"), device = 'tiff', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6, compression = 'lzw')
-ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v2aug17.png"), device = 'png', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6)
-ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v2aug17.pdf"), device = 'pdf', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6)
-
-
-
-# SIF/PAR + Structure plots (Not in manuscript! Just for visualization)--------------------------------------------
-
-make_sif_pai_plot <- function(data, doy_col, sif_mean_col, sif_se_col, sif_base, tocpai_mean_col, tocpai_se_col, tocpai_base, fesc_mean_col, fesc_se_col, fesc_base, mod_mean_col, mod_se_col, mod_base, sif_color, toc_color, fesc_color, mod_color, zone_label, ylim_range = c(-30, 63), line_alpha = 0.4, loess_alpha = 0.2) {
-  ggplot(data, aes(x = as.numeric(as.character(!!sym(doy_col))))) +
-    
-    # SIF Layer
-    geom_point(aes(y = !!sym(sif_mean_col), color = "SIF/PAR"), size = 2.3, alpha = line_alpha) +
-    geom_errorbar(aes(
-      ymin = !!sym(sif_mean_col) - 100 * !!sym(sif_se_col) / !!sym(sif_base), 
-      ymax = !!sym(sif_mean_col) + 100 * !!sym(sif_se_col) / !!sym(sif_base), 
-      color = "SIF/PAR"), 
-      linewidth = 0.3, alpha = line_alpha) +
-    geom_line(aes(y = !!sym(sif_mean_col), color = "SIF/PAR"), alpha = line_alpha) +
-    #geom_smooth(aes(y = !!sym(sif_mean_col)), method = "loess", alpha = loess_alpha, color = sif_color, fill = sif_color) +
-    geom_smooth(aes(y = !!sym(sif_mean_col)), method = "gam", se = TRUE, alpha = 0.3, linewidth = 1.2, color = sif_color, fill = sif_color)+
-    
-    #TOC PAI Layer
-    geom_point(aes(y = !!sym(tocpai_mean_col), color = "TOC PAI"), size = 2.3, alpha = line_alpha) +
-    geom_errorbar(aes(
-      ymin = !!sym(tocpai_mean_col) - 100 * !!sym(tocpai_se_col) / !!sym(tocpai_base), 
-      ymax = !!sym(tocpai_mean_col) + 100 * !!sym(tocpai_se_col) / !!sym(tocpai_base), 
-      color = "TOC PAI"), 
-      linewidth = 0.3, alpha = line_alpha) +
-    geom_line(aes(y = !!sym(tocpai_mean_col), color = "TOC PAI"), alpha = line_alpha) +
-    #geom_smooth(aes(y = !!sym(tocpai_mean_col)), method = "loess", alpha = loess_alpha, color = toc_color, fill = toc_color) +
-    geom_smooth(aes(y = !!sym(tocpai_mean_col)), method = "gam", se = TRUE, alpha = 0.3, linewidth = 1.2, color = toc_color, fill = toc_color)+
-    
-    # MOD LAI Layer
-    geom_point(aes(y = !!sym(mod_mean_col), color = "MODIS LAI"), size = 2.3, alpha = line_alpha) +
-    geom_errorbar(aes(
-      ymin = !!sym(mod_mean_col) - 100 * !!sym(mod_se_col) / !!sym(mod_base), 
-      ymax = !!sym(mod_mean_col) + 100 * !!sym(mod_se_col) / !!sym(mod_base), 
-      color = "MODIS LAI"), 
-      linewidth = 0.3, alpha = line_alpha) +
-    geom_line(aes(y = !!sym(mod_mean_col), color = "MODIS LAI"), alpha = line_alpha) +
-    #geom_smooth(aes(y = !!sym(mod_mean_col)), method = "loess", alpha = loess_alpha, color = mod_color, fill = mod_color) +
-    geom_smooth(aes(y = !!sym(mod_mean_col)), method = "gam", se = TRUE, alpha = 0.3, linewidth = 1.2, color = mod_color, fill = mod_color)+
-    
-    # fesc Layer
-    geom_point(aes(y = !!sym(fesc_mean_col), color = "fesc"), size = 2.3, alpha = line_alpha) +
-    geom_errorbar(aes(
-      ymin = !!sym(fesc_mean_col) - 100 * !!sym(fesc_se_col) / !!sym(fesc_base),
-      ymax = !!sym(fesc_mean_col) + 100 * !!sym(fesc_se_col) / !!sym(fesc_base),
-      color = "fesc"),
-      linewidth = 0.3, alpha = line_alpha) +
-    geom_line(aes(y = !!sym(fesc_mean_col), color = "fesc"), alpha = line_alpha) +
-    #geom_smooth(aes(y = !!sym(fesc_mean_col)), method = "loess", alpha =loess_alpha, color = fesc_color, fill = fesc_color) +
-    geom_smooth(aes(y = !!sym(fesc_mean_col)), method = "gam", se = TRUE, alpha = 0.3, linewidth = 1.2, color = fesc_color, fill = fesc_color)+
-    
-    # Additional layers and aesthetics
-    ylim(ylim_range) +
-    labs(y = "% Change relative to dry period onset", color = "RS variable") +
-    theme_minimal() +
-    labs(x = "Day of Year") +
-    annotate(geom = "text", x = 10, y = ylim_range[2] - 10, hjust = 0, label = zone_label, color = "black", size = rel(7), family = "serif") +
-    # Manual color scale
-    scale_color_manual(
-      values = setNames(c(sif_color, toc_color, fesc_color, mod_color), c("SIF/PAR", "TOC PAI", "fesc", "MODIS LAI")),
-      labels = c(
-        "SIF/PAR" = "SIF/PAR",
-        "TOC PAI" = expression(paste("PAI"[TOC])),
-        "fesc" = expression(paste("f"[esc])),
-        "CCI" = "CCI",
-        "MODIS LAI" = "MODIS LAI"
-      )
-    )
-}
-
-
-# CCI vs SIF/PAR plots
-sif_pai_CA <- make_sif_pai_plot(
-  data = yr_geo_CA,
-  doy_col = "doymin",
-  sif_mean_col = "mean_sif_par_pct_chg",
-  sif_se_col = "se_sif_par",
-  sif_base = "baseCA_sif_par",
-  tocpai_mean_col = "mean_tocpai_pct_chg",
-  tocpai_se_col = "se_pai_toc",
-  tocpai_base = "baseCA_tocpai",
-  mod_mean_col = "mean_modlai_pct_chg",
-  mod_se_col = "se_modis_lai",
-  mod_base = "baseCA_modlai",
-  fesc_mean_col = "mean_fesc_pct_chg",
-  fesc_se_col = "se_fesc",
-  fesc_base = "baseCA_fesc",
-  sif_color = sif_col2,
-  toc_color = toc_col,
-  mod_color = mod_col,
-  fesc_color = fesc_col,
-  zone_label = "Cent. Amz. (seasonal)"
-) + custom_annotate2(region = "CA")
-sif_pai_CA
-
-sif_pai_NOA <- make_sif_pai_plot(
-  data = yr_geo_NOA,
-  doy_col = "doymin",
-  sif_mean_col = "mean_sif_par_pct_chg",
-  sif_se_col = "se_sif_par",
-  sif_base = "baseNOA_sif_par",
-  tocpai_mean_col = "mean_tocpai_pct_chg",
-  tocpai_se_col = "se_pai_toc",
-  tocpai_base = "baseNOA_tocpai",
-  mod_mean_col = "mean_modlai_pct_chg",
-  mod_se_col = "se_modis_lai",
-  mod_base = "baseNOA_modlai",
-  fesc_mean_col = "mean_fesc_pct_chg",
-  fesc_se_col = "se_fesc",
-  fesc_base = "baseNOA_fesc",
-  sif_color = sif_col2,
-  toc_color = toc_col,
-  mod_color = mod_col,
-  fesc_color = fesc_col,
-  zone_label = "N. Amz. (bimodal)"
-) + custom_annotate2(region = "NOA")
-sif_pai_NOA
-
-sif_pai_NWA <- make_sif_pai_plot(
-  data = yr_geo_NWA,
-  doy_col = "doymin",
-  sif_mean_col = "mean_sif_par_pct_chg",
-  sif_se_col = "se_sif_par",
-  sif_base = "baseNWA_sif_par",
-  tocpai_mean_col = "mean_tocpai_pct_chg",
-  tocpai_se_col = "se_pai_toc",
-  tocpai_base = "baseNWA_tocpai",
-  mod_mean_col = "mean_modlai_pct_chg",
-  mod_se_col = "se_modis_lai",
-  mod_base = "baseNWA_modlai",
-  fesc_mean_col = "mean_fesc_pct_chg",
-  fesc_se_col = "se_fesc",
-  fesc_base = "baseNWA_fesc",
-  sif_color = sif_col2,
-  toc_color = toc_col,
-  mod_color = mod_col,
-  fesc_color = fesc_col,
-  zone_label = "NW. Amz. (ever-wet)"
-) + custom_annotate2(region = "NWA")
-sif_pai_NWA
-
-sif_pai_Southern <- make_sif_pai_plot(
-  data = yr_geo_Southern,
-  doy_col = "doymin",
-  sif_mean_col = "mean_sif_par_pct_chg",
-  sif_se_col = "se_sif_par",
-  sif_base = "baseSouthern_sif_par",
-  tocpai_mean_col = "mean_tocpai_pct_chg",
-  tocpai_se_col = "se_pai_toc",
-  tocpai_base = "baseSouthern_tocpai",
-  mod_mean_col = "mean_modlai_pct_chg",
-  mod_se_col = "se_modis_lai",
-  mod_base = "baseSouthern_modlai",
-  fesc_mean_col = "mean_fesc_pct_chg",
-  fesc_se_col = "se_fesc",
-  fesc_base = "baseSouthern_fesc",
-  sif_color = sif_col2,
-  toc_color = toc_col,
-  mod_color = mod_col,
-  fesc_color = fesc_col,
-  zone_label = "S. Amz. (strongly seasonal)"
-) + custom_annotate2(region = "Southern")
-sif_pai_Southern
-
-
-# Create plot grid
-sif_pai_NWA <- sif_pai_NWA + theme(legend.position = "none")
-sif_pai_CA <- sif_pai_CA + theme(legend.position = "none")
-
-sif_paigrid <- (sif_pai_NWA + sif_pai_NOA) / (sif_pai_CA + sif_pai_Southern)
-sif_paigrid
-
-#save the plot
-ggsave(paste0(figdir, "/perc_chg_georeg_nocci_gam.png"), sif_paigrid, dpi = 300, width = 13, height = 8)
-
+ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v3nov23.tiff"), device = 'tiff', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6, compression = 'lzw')
+ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v3nov23.png"), device = 'png', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6)
+ggsave(paste0(figdir, "/georeg_toc_vs_us_figS5_v3nov23.pdf"), device = 'pdf', units = 'in', pai_can_ts, dpi = 600, width = 10, height = 6)
 
 
 
@@ -1680,16 +1275,182 @@ sif_corrplot <- ggcorrplot(
   )
 sif_corrplot
 
-ggsave(paste0(figdir, "/sif_derivs_corrplot_supp.png"), sif_corrplot, units='in', dpi = 300, width=8, height=8)
 
-
-##
-##
 
 
 ##
+##
 
 
+##
+
+
+
+
+
+## OLD
+
+## Percent change data (Supplemental)---------
+# 
+# calc_metrics <- function(x, y) {
+#   # Keep only observations where both variables are present
+#   keep <- complete.cases(x, y)
+#   x <- x[keep]
+#   y <- y[keep]
+#   
+#   # Pearson correlation + 95% CI
+#   ct <- cor.test(x, y, method = "pearson")
+#   
+#   c(
+#     bias = mean(x - y),
+#     rmse = sqrt(mean((x - y)^2)),
+#     cor  = unname(ct$estimate),
+#     rlo  = unname(ct$conf.int[1]),
+#     rhi  = unname(ct$conf.int[2])
+#   )
+# }
+# 
+# pctchg_compare <- all_j_spc %>%
+#   group_by(georeg_agg) %>%
+#   summarise(
+#     fesctr = list(calc_metrics(mean_sif_parm_pct_chg, mean_fesc_tropo_refl_pct_chg)),
+#     
+#     fescm = list(calc_metrics(mean_sif_parm_pct_chg, mean_fesc_pct_chg)),
+#     
+#     phiftr = list(calc_metrics(mean_sif_parm_pct_chg, mean_phifm_tropo_refl_pct_chg)),
+#     
+#     modlai = list(calc_metrics(mean_sif_parm_pct_chg, mean_modis_lai_pct_chg)),
+#     
+#     ccim = list(calc_metrics(mean_sif_parm_pct_chg, mean_ccim_pct_chg)),
+#     
+#     paitoc = list(calc_metrics(mean_sif_parm_pct_chg, mean_pai_toc_pct_chg)),
+#     
+#     paius = list(calc_metrics(mean_sif_parm_pct_chg, mean_pai_us_pct_chg)),
+#     
+#     cire = list(calc_metrics(mean_sif_parm_pct_chg, mean_cire_pct_chg)),
+#     
+#     ccip = list(calc_metrics(mean_sif_parm_pct_chg, mean_ccip_pct_chg)),
+#     
+#     .groups = "drop"
+#   ) %>%
+#   
+#   # Turn each named metric vector into separate columns
+#   tidyr::unnest_wider(fesctr, names_sep = "_") %>%
+#   tidyr::unnest_wider(fescm,  names_sep = "_") %>%
+#   tidyr::unnest_wider(phiftr, names_sep = "_") %>%
+#   tidyr::unnest_wider(modlai, names_sep = "_") %>%
+#   tidyr::unnest_wider(ccim,   names_sep = "_") %>%
+#   tidyr::unnest_wider(paitoc, names_sep = "_") %>%
+#   tidyr::unnest_wider(paius,  names_sep = "_") %>%
+#   tidyr::unnest_wider(cire,   names_sep = "_") %>%
+#   tidyr::unnest_wider(ccip,   names_sep = "_") %>%
+#   
+#   # Rename from variable_metric to metric_variable
+#   rename_with(
+#     ~ sub("^(fesctr|fescm|phiftr|modlai|ccim|paitoc|paius|cire|ccip)_(.*)$",
+#           "\\2_\\1", .x)
+#   )
+# 
+# #Long format
+# perr_long <- pctchg_compare %>%
+#   select(georeg_agg,
+#          starts_with("bias"),
+#          starts_with("rmse"),
+#          starts_with("cor"),
+#          starts_with("rlo"),
+#          starts_with("rhi")) %>%
+#   pivot_longer(
+#     -georeg_agg,
+#     names_to = c("metric", "variable"),
+#     names_sep = "_",
+#     values_to = "value"
+#   ) %>%
+#   pivot_wider(names_from = metric, values_from = value)
+# 
+# #facet labels
+# perr_long <- perr_long %>%
+#   mutate(
+#     georeg_agg = factor(
+#       georeg_agg,
+#       levels = c("NWA", "NOA","CA","Southern"),
+#       labels = c("(a) Northwest Amz (largely aseasonal)", "(b) Northern Amz (quasi-bimodal)", "(c) Central Amz (somewhat seasonal)", "(d) Southern Amz (strongly seasonal)")
+#     ),
+#     variable = factor(
+#       variable,
+#       levels = c("fesctr", "fescm", "modlai", "paitoc", "paius", "ccim", "ccip", "cire", "phiftr")
+#     )
+#   )
+# 
+# var_labels <- list(
+#   fesctr = expression(paste("f"[paste(esc, "; ", TROPOrefl)])),
+#   fescm  = expression(paste("f"[paste(esc, "; ", MODISrefl)])),
+#   modlai = expression(paste("LAI"[MODIS])),
+#   paitoc = expression(paste(PAI[TOC])),
+#   paius  = expression(paste(PAI[US])),
+#   ccim   = expression(paste("CCI"[MODIS])),
+#   ccip   = expression(paste("CCI"[PACE])),
+#   cire   = expression(paste("CI"[paste(RE, "; ", PACE)]))
+# )
+# 
+# var_shapes <- c(
+#   fesctr = 2,
+#   fescm  = 2,
+#   modlai = 17,
+#   paitoc = 17,
+#   paius  = 17,
+#   ccim   = 0,
+#   ccip   = 0,
+#   cire   = 0
+# )
+# 
+# #Now plot
+# perr_p <- perr_long %>% 
+#   dplyr::filter(!variable %in% c("phiftr")) %>% 
+#   ggplot(., aes(x = cor, y = rmse, color = variable, shape = variable)) +
+#   geom_vline(xintercept = 0, linetype = "dashed", alpha = 0.4) +
+#   geom_errorbarh(aes(xmin = rlo, xmax = rhi),
+#                  height = 0, linewidth = 0.5, alpha = 0.55) +
+#   #geom_point(size = 3, shape = 4, stroke = 1.3, position = position_jitter(width = 0.02, height = 0.02)) +
+#   
+#   geom_point(size = 2.8, stroke = 1.1)+
+#   
+#   scale_color_manual(
+#     values = c(
+#       fesctr = fesctr_col,
+#       fescm  = fescm_col,
+#       modlai = mod_col,
+#       paitoc = toc_col,
+#       paius  = us_col,
+#       ccim   = ccim_col,
+#       ccip   = ccip_col,
+#       cire   = cire_col,
+#       phiftr = phif_col
+#     ),
+#     breaks = names(var_shapes),
+#     labels = var_labels,
+#     name = "RS Var. (% chng.)"
+#   ) +
+#   
+#   scale_shape_manual(
+#     values = var_shapes,
+#     breaks = names(var_shapes),
+#     labels = var_labels,
+#     name = "RS Var. (% chng.)"
+#   ) +
+#   facet_wrap(~ georeg_agg) +
+#   labs(
+#     x = "Pearson correlation with SIF/PAR (% change space)",
+#     y = "RMSE (% change space)"
+#   ) +
+#   theme_classic()+
+#   theme(
+#     strip.background = element_blank(),
+#     strip.text = element_text(hjust = 0, face = "bold", size = rel(1.2)))
+# perr_p
+# 
+# ggsave(paste0(figdir, "/corr_rmse_perc_chg_supp_v3nov23.tiff"), device = 'tiff', perr_p, dpi = 600, width = 10, height = 6, compression = 'lzw')
+# ggsave(paste0(figdir, "/corr_rmse_perc_chg_supp_v3nov23.png"), device = 'png', perr_p, dpi = 600, width = 10, height = 6)
+# ggsave(paste0(figdir, "/corr_rmse_perc_chg_supp_v3nov23.pdf"), device = 'pdf', perr_p, dpi = 600, width = 10, height = 6)
 
 
 
@@ -2237,309 +1998,485 @@ ggsave(paste0(figdir, "/sif_derivs_corrplot_supp.png"), sif_corrplot, units='in'
 #ggsave(paste0(figdir, "/perc_chg_georeg_cci_gam.png"), sif_cci_paigrid, dpi = 300, width = 13, height = 8)
 #ggsave(paste0(figdir, "/perc_chg_georeg_cci_gam.tiff"), device = 'tiff', sif_cci_paigrid, dpi = 600, width = 13, height = 8, compression = 'lzw')
 
+# # SIF/PAR + Structure plots (Not in manuscript! Just for visualization)--------------------------------------------
+# 
+# make_sif_pai_plot <- function(data, doy_col, sif_mean_col, sif_se_col, sif_base, tocpai_mean_col, tocpai_se_col, tocpai_base, fesc_mean_col, fesc_se_col, fesc_base, mod_mean_col, mod_se_col, mod_base, sif_color, toc_color, fesc_color, mod_color, zone_label, ylim_range = c(-30, 63), line_alpha = 0.4, loess_alpha = 0.2) {
+#   ggplot(data, aes(x = as.numeric(as.character(!!sym(doy_col))))) +
+#     
+#     # SIF Layer
+#     geom_point(aes(y = !!sym(sif_mean_col), color = "SIF/PAR"), size = 2.3, alpha = line_alpha) +
+#     geom_errorbar(aes(
+#       ymin = !!sym(sif_mean_col) - 100 * !!sym(sif_se_col) / !!sym(sif_base), 
+#       ymax = !!sym(sif_mean_col) + 100 * !!sym(sif_se_col) / !!sym(sif_base), 
+#       color = "SIF/PAR"), 
+#       linewidth = 0.3, alpha = line_alpha) +
+#     geom_line(aes(y = !!sym(sif_mean_col), color = "SIF/PAR"), alpha = line_alpha) +
+#     #geom_smooth(aes(y = !!sym(sif_mean_col)), method = "loess", alpha = loess_alpha, color = sif_color, fill = sif_color) +
+#     geom_smooth(aes(y = !!sym(sif_mean_col)), method = "gam", se = TRUE, alpha = 0.3, linewidth = 1.2, color = sif_color, fill = sif_color)+
+#     
+#     #TOC PAI Layer
+#     geom_point(aes(y = !!sym(tocpai_mean_col), color = "TOC PAI"), size = 2.3, alpha = line_alpha) +
+#     geom_errorbar(aes(
+#       ymin = !!sym(tocpai_mean_col) - 100 * !!sym(tocpai_se_col) / !!sym(tocpai_base), 
+#       ymax = !!sym(tocpai_mean_col) + 100 * !!sym(tocpai_se_col) / !!sym(tocpai_base), 
+#       color = "TOC PAI"), 
+#       linewidth = 0.3, alpha = line_alpha) +
+#     geom_line(aes(y = !!sym(tocpai_mean_col), color = "TOC PAI"), alpha = line_alpha) +
+#     #geom_smooth(aes(y = !!sym(tocpai_mean_col)), method = "loess", alpha = loess_alpha, color = toc_color, fill = toc_color) +
+#     geom_smooth(aes(y = !!sym(tocpai_mean_col)), method = "gam", se = TRUE, alpha = 0.3, linewidth = 1.2, color = toc_color, fill = toc_color)+
+#     
+#     # MOD LAI Layer
+#     geom_point(aes(y = !!sym(mod_mean_col), color = "MODIS LAI"), size = 2.3, alpha = line_alpha) +
+#     geom_errorbar(aes(
+#       ymin = !!sym(mod_mean_col) - 100 * !!sym(mod_se_col) / !!sym(mod_base), 
+#       ymax = !!sym(mod_mean_col) + 100 * !!sym(mod_se_col) / !!sym(mod_base), 
+#       color = "MODIS LAI"), 
+#       linewidth = 0.3, alpha = line_alpha) +
+#     geom_line(aes(y = !!sym(mod_mean_col), color = "MODIS LAI"), alpha = line_alpha) +
+#     #geom_smooth(aes(y = !!sym(mod_mean_col)), method = "loess", alpha = loess_alpha, color = mod_color, fill = mod_color) +
+#     geom_smooth(aes(y = !!sym(mod_mean_col)), method = "gam", se = TRUE, alpha = 0.3, linewidth = 1.2, color = mod_color, fill = mod_color)+
+#     
+#     # fesc Layer
+#     geom_point(aes(y = !!sym(fesc_mean_col), color = "fesc"), size = 2.3, alpha = line_alpha) +
+#     geom_errorbar(aes(
+#       ymin = !!sym(fesc_mean_col) - 100 * !!sym(fesc_se_col) / !!sym(fesc_base),
+#       ymax = !!sym(fesc_mean_col) + 100 * !!sym(fesc_se_col) / !!sym(fesc_base),
+#       color = "fesc"),
+#       linewidth = 0.3, alpha = line_alpha) +
+#     geom_line(aes(y = !!sym(fesc_mean_col), color = "fesc"), alpha = line_alpha) +
+#     #geom_smooth(aes(y = !!sym(fesc_mean_col)), method = "loess", alpha =loess_alpha, color = fesc_color, fill = fesc_color) +
+#     geom_smooth(aes(y = !!sym(fesc_mean_col)), method = "gam", se = TRUE, alpha = 0.3, linewidth = 1.2, color = fesc_color, fill = fesc_color)+
+#     
+#     # Additional layers and aesthetics
+#     ylim(ylim_range) +
+#     labs(y = "% Change relative to dry period onset", color = "RS variable") +
+#     theme_minimal() +
+#     labs(x = "Day of Year") +
+#     annotate(geom = "text", x = 10, y = ylim_range[2] - 10, hjust = 0, label = zone_label, color = "black", size = rel(7), family = "serif") +
+#     # Manual color scale
+#     scale_color_manual(
+#       values = setNames(c(sif_color, toc_color, fesc_color, mod_color), c("SIF/PAR", "TOC PAI", "fesc", "MODIS LAI")),
+#       labels = c(
+#         "SIF/PAR" = "SIF/PAR",
+#         "TOC PAI" = expression(paste("PAI"[TOC])),
+#         "fesc" = expression(paste("f"[esc])),
+#         "CCI" = "CCI",
+#         "MODIS LAI" = "MODIS LAI"
+#       )
+#     )
+# }
+# 
+# 
+# # CCI vs SIF/PAR plots
+# sif_pai_CA <- make_sif_pai_plot(
+#   data = yr_geo_CA,
+#   doy_col = "doymin",
+#   sif_mean_col = "mean_sif_par_pct_chg",
+#   sif_se_col = "se_sif_par",
+#   sif_base = "baseCA_sif_par",
+#   tocpai_mean_col = "mean_tocpai_pct_chg",
+#   tocpai_se_col = "se_pai_toc",
+#   tocpai_base = "baseCA_tocpai",
+#   mod_mean_col = "mean_modlai_pct_chg",
+#   mod_se_col = "se_modis_lai",
+#   mod_base = "baseCA_modlai",
+#   fesc_mean_col = "mean_fesc_pct_chg",
+#   fesc_se_col = "se_fesc",
+#   fesc_base = "baseCA_fesc",
+#   sif_color = sif_col2,
+#   toc_color = toc_col,
+#   mod_color = mod_col,
+#   fesc_color = fesc_col,
+#   zone_label = "Cent. Amz. (seasonal)"
+# ) + custom_annotate2(region = "CA")
+# sif_pai_CA
+# 
+# sif_pai_NOA <- make_sif_pai_plot(
+#   data = yr_geo_NOA,
+#   doy_col = "doymin",
+#   sif_mean_col = "mean_sif_par_pct_chg",
+#   sif_se_col = "se_sif_par",
+#   sif_base = "baseNOA_sif_par",
+#   tocpai_mean_col = "mean_tocpai_pct_chg",
+#   tocpai_se_col = "se_pai_toc",
+#   tocpai_base = "baseNOA_tocpai",
+#   mod_mean_col = "mean_modlai_pct_chg",
+#   mod_se_col = "se_modis_lai",
+#   mod_base = "baseNOA_modlai",
+#   fesc_mean_col = "mean_fesc_pct_chg",
+#   fesc_se_col = "se_fesc",
+#   fesc_base = "baseNOA_fesc",
+#   sif_color = sif_col2,
+#   toc_color = toc_col,
+#   mod_color = mod_col,
+#   fesc_color = fesc_col,
+#   zone_label = "N. Amz. (bimodal)"
+# ) + custom_annotate2(region = "NOA")
+# sif_pai_NOA
+# 
+# sif_pai_NWA <- make_sif_pai_plot(
+#   data = yr_geo_NWA,
+#   doy_col = "doymin",
+#   sif_mean_col = "mean_sif_par_pct_chg",
+#   sif_se_col = "se_sif_par",
+#   sif_base = "baseNWA_sif_par",
+#   tocpai_mean_col = "mean_tocpai_pct_chg",
+#   tocpai_se_col = "se_pai_toc",
+#   tocpai_base = "baseNWA_tocpai",
+#   mod_mean_col = "mean_modlai_pct_chg",
+#   mod_se_col = "se_modis_lai",
+#   mod_base = "baseNWA_modlai",
+#   fesc_mean_col = "mean_fesc_pct_chg",
+#   fesc_se_col = "se_fesc",
+#   fesc_base = "baseNWA_fesc",
+#   sif_color = sif_col2,
+#   toc_color = toc_col,
+#   mod_color = mod_col,
+#   fesc_color = fesc_col,
+#   zone_label = "NW. Amz. (ever-wet)"
+# ) + custom_annotate2(region = "NWA")
+# sif_pai_NWA
+# 
+# sif_pai_Southern <- make_sif_pai_plot(
+#   data = yr_geo_Southern,
+#   doy_col = "doymin",
+#   sif_mean_col = "mean_sif_par_pct_chg",
+#   sif_se_col = "se_sif_par",
+#   sif_base = "baseSouthern_sif_par",
+#   tocpai_mean_col = "mean_tocpai_pct_chg",
+#   tocpai_se_col = "se_pai_toc",
+#   tocpai_base = "baseSouthern_tocpai",
+#   mod_mean_col = "mean_modlai_pct_chg",
+#   mod_se_col = "se_modis_lai",
+#   mod_base = "baseSouthern_modlai",
+#   fesc_mean_col = "mean_fesc_pct_chg",
+#   fesc_se_col = "se_fesc",
+#   fesc_base = "baseSouthern_fesc",
+#   sif_color = sif_col2,
+#   toc_color = toc_col,
+#   mod_color = mod_col,
+#   fesc_color = fesc_col,
+#   zone_label = "S. Amz. (strongly seasonal)"
+# ) + custom_annotate2(region = "Southern")
+# sif_pai_Southern
+# 
+# 
+# # Create plot grid
+# sif_pai_NWA <- sif_pai_NWA + theme(legend.position = "none")
+# sif_pai_CA <- sif_pai_CA + theme(legend.position = "none")
+# 
+# sif_paigrid <- (sif_pai_NWA + sif_pai_NOA) / (sif_pai_CA + sif_pai_Southern)
+# sif_paigrid
+# 
+# #save the plot
+# ggsave(paste0(figdir, "/perc_chg_georeg_nocci_gam.png"), sif_paigrid, dpi = 300, width = 13, height = 8)
+# 
+
+
+
 ##OLD Figure S****:  Annual trends across whole 'global' Amazon ------------------------------------
 ##
 
 # Plot for all LAI-type data
-
-# Prepare the data in long format with variable names and corresponding standard errors
-pai_summ_long <- gedi_summ %>%
-  pivot_longer(cols = c(mean_pai_toc, mean_pai, mean_modis_lai),
-               names_to = "variable",
-               values_to = "value") %>%
-  mutate(se = case_when(
-    variable == "mean_pai_toc" ~ se_pai_toc,
-    variable == "mean_pai" ~ se_pai,
-    variable == "mean_modis_lai" ~ se_modis_lai
-  ),
-  variable_label = case_when(
-    variable == "mean_pai_toc" ~ "Canopy PAI",
-    variable == "mean_pai" ~ "PAI",
-    variable == "mean_modis_lai" ~ "MODIS LAI"
-  ))
-
-
-fescnirv_summ_long <- gedi_summ %>%
-  pivot_longer(cols = c(mean_fesc, mean_nirv),
-               names_to = "variable",
-               values_to = "value") %>%
-  mutate(se = case_when(
-    variable == "mean_fesc" ~ se_fesc,
-    variable == "mean_nirv" ~ se_nirv
-  ),
-  variable_label = case_when(
-    variable == "mean_fesc" ~ "Fesc",
-    variable == "mean_nirv" ~ "NIRv"
-  ))
-
-# Find the max point of each line for annotation placement
-# Pre-defined annotation positions
-annotation_positions <- data.frame(
-  x = c(50, 50, 50),      # Example x positions (center of DOY range)
-  y = c(5.9, 3.5, 2.1),      # Positions above the max values of each line
-  label = c("MODIS LAI", "Total PAI", "Canopy PAI")
-)
-
-annotation_positions2 <- data.frame(
-  x = c(0, 0),      # Example x positions (center of DOY range)
-  y = c(0.34, 0.25),      # Positions above the max values of each line
-  label = c("Fesc", "NIRv")
-)
-
-#Define helper function to calculate absolute symmetric relative difference (%)
-get_rel_ampl <- function(data, var) {
-  vals <- data[[var]]
-  vals <- vals[!is.na(vals)]
-  
-  if (length(vals) == 0) return(NA)
-  
-  min_val <- min(vals)
-  max_val <- max(vals)
-  
-  # Avoid division by zero or exploding % from near-zero
-  if (abs(min_val) + abs(max_val) == 0) return(0)
-  
-  rel_ampl <- round(abs(max_val - min_val) / mean(abs(c(min_val, max_val))) * 100, 1)
-  return(rel_ampl)
-}
-
-chngvars <- c("mean_sif_par", "mean_sif743_cor", "mean_pai_toc", "mean_pai", "mean_modis_lai", "mean_phif", "mean_nirv", "mean_fesc", "mean_fpar", "mean_cci", "mean_pri_nar")
-
-# Apply both functions in one go
-rel_list <- lapply(chngvars, function(v) {
-  list(
-    rel_ampl = get_rel_ampl(gedi_yr_summ, v)
-  )
-})
-names(rel_list) <- chngvars
-rel_df <- do.call(rbind, lapply(rel_list, as.data.frame))
-rel_df
-
-# Create the combined plot with annotations
-plot_comb_pai <- ggplot(pai_summ_long, 
-                        aes(x = doymin,
-                            y = value,
-                            group = interaction(year, variable),
-                            color = year)) +
-  geom_line(linewidth = 0.4, alpha = 0.9) +
-  geom_point() +
-  geom_errorbar(aes(ymin = value - se, ymax = value + se), 
-                linewidth = 0.3, alpha = 0.9) +
-  labs(x = "Day of Year", 
-       y = expression("LAI Product (" * m^2/m^2 * ")"), 
-       color = "Year") +
-  theme_classic() +
-  scale_color_manual(values = color_vals) +
-  scale_y_continuous(limits = c(3.7, 6.05), labels = scales::label_number(accuracy = 0.01))+
-  annotate("text", x = 0, y = 6, 
-           label = annotation_positions$label[1], hjust = 0, color = "black", size = 4) +
-  annotate("text", x = 0, y = 4.45, 
-           label = annotation_positions$label[2], hjust = 0, color = "black", size = 4) +
-  annotate("text", x = 70,
-           y = 4.45, label = paste0("ΔRel: ", rel_df['mean_pai', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  annotate("text", x = 70,
-           y = 6, label = paste0("ΔRel: ", rel_df['mean_modis_lai', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  geom_rect(
-    data = glob_szn_rects,
-    aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
-    inherit.aes = FALSE,
-    alpha = 0.2
-  ) +
-  scale_fill_identity()
-
-plot_comb_pai
-
-plot_tocpai <- create_yr_plot(gedi_summ, 
-                              x_var = "doymin", 
-                              y_var = "mean_pai_toc", 
-                              y_label = "TOC PAI", 
-                              se_var = "se_pai_toc", 
-                              group_var = "year", 
-                              color_var = "year", 
-                              color_vals = color_vals,
-                              y_limits = c(1, 1.8))+
-  geom_smooth(method = 'gam', se = FALSE, lwd = 0.6)+
-  labs(x = "Day of Year", 
-       y = expression("Canopy PAI (" * m^2/m^2 * ")"), 
-       color = "Year") +
-  annotate("text", x = min(gedi_summ$doymin),
-           y = 1*1.02, label = paste0("ΔRel: ", rel_df['mean_pai_toc', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  geom_rect(
-    data = glob_szn_rects,
-    aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
-    inherit.aes = FALSE,
-    alpha = 0.2
-  ) +
-  scale_fill_identity()
-
-plot_tocpai
-
-# GeomLine# Create a combined plot
-plot_comb_fescnirv <- ggplot(fescnirv_summ_long,
-                             aes(x = doymin,
-                                 y = value,
-                                 group = interaction(year, variable),
-                                 color = year)) +
-  geom_line() +
-  geom_point() +
-  geom_errorbar(aes(ymin = value - se, ymax = value + se),
-                linewidth = 0.3, alpha = 0.9) +
-  labs(x = "Day of Year",
-       y = expression("Fesc and NIRv"),
-       color = "Year") +
-  theme_classic() +
-  scale_color_manual(values = color_vals) +
-  scale_y_continuous(limits = c(0.23, 0.37), labels = scales::label_number(accuracy = 0.01))+
-  annotate("text", x = 0, hjust = 0, y = annotation_positions2$y[1],
-           label = annotation_positions2$label[1], color = "black", size = 4) +
-  annotate("text", x = 0, hjust = 0, y = annotation_positions2$y[2],
-           label = annotation_positions2$label[2], color = "black", size = 4) +
-  annotate("text", x = 45,
-           y = 0.25, label = paste0("ΔRel: ", rel_df['mean_nirv', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  annotate("text", x = 45,
-           y = 0.34, label = paste0("ΔRel: ", rel_df['mean_fesc', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  geom_rect(
-    data = glob_szn_rects,
-    aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
-    inherit.aes = FALSE,
-    alpha = 0.2
-  ) +
-  scale_fill_identity()
-
-plot_comb_fescnirv
-
-# SIF/PAR plot
-plot_sif_par <- create_yr_plot(gedi_summ, 
-                               x_var = "doymin", 
-                               y_var = "mean_sif_par", 
-                               y_label = expression("SIF/PAR ("*sr^{-1}*"·"*nm^{-1}*")"), 
-                               se_var = "se_sif_par", 
-                               group_var = "year", 
-                               color_var = "year", 
-                               color_vals = color_vals,
-                               y_limits = c(0.0000018, 0.0000039))+
-  geom_smooth(method = 'gam', se = FALSE, lwd = 0.6)+
-  annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
-           y = 0.0000018*1.03, label = paste0("ΔRel: ", rel_df['mean_sif_par', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  geom_rect(
-    data = glob_szn_rects,
-    aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
-    inherit.aes = FALSE,
-    alpha = 0.2
-  ) +
-  scale_fill_identity()
-
-plot_sif_par
-
-# SIF plot
-plot_sif <- create_yr_plot(gedi_summ, 
-                           x_var = "doymin", 
-                           y_var = "mean_sif743_cor", 
-                           y_label = expression("SIF ("*mW*"·"*m^{-2}*"·"*sr^{-1}*"·"*nm^{-1}*")"), 
-                           se_var = "se_sif743_cor", 
-                           group_var = "year", 
-                           color_var = "year", 
-                           color_vals = color_vals)+
-  geom_smooth(method = 'gam', se = FALSE, lwd = 0.6)+
-  annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
-           y = 0.39*1.02, label = paste0("ΔRel: ", rel_df['mean_sif743_cor', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  geom_rect(
-    data = glob_szn_rects,
-    aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
-    inherit.aes = FALSE,
-    alpha = 0.2
-  ) +
-  scale_fill_identity()
-
-plot_sif
-
-# PhiF plot
-plot_phif <- create_yr_plot(gedi_summ, 
-                            x_var = "doymin", 
-                            y_var = "mean_phif", 
-                            y_label = "Phi F", 
-                            se_var = "se_phif", 
-                            group_var = "year", 
-                            color_var = "year", 
-                            color_vals = color_vals)+
-  annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
-           y = 0.000008*1.01, label = paste0("ΔRel: ", rel_df['mean_nirv', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  geom_rect(
-    data = glob_szn_rects,
-    aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
-    inherit.aes = FALSE,
-    alpha = 0.2
-  ) +
-  scale_fill_identity()
-
-plot_phif
-
-# PRI narrowband
-plot_prinar <- create_yr_plot(gedi_summ, 
-                              x_var = "doymin", 
-                              y_var = "mean_pri_nar", 
-                              y_label = "PRI (narrow)", 
-                              se_var = "se_pri_nar", 
-                              group_var = "year", 
-                              color_var = "year", 
-                              color_vals = color_vals)+
-  annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
-           y = -0.0893, label = paste0("ΔRel: ", rel_df['mean_nirv', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  geom_rect(
-    data = glob_szn_rects,
-    aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
-    inherit.aes = FALSE,
-    alpha = 0.2
-  ) +
-  scale_fill_identity()
-
-plot_prinar
-
-# CCI plot
-plot_cci <- create_yr_plot(gedi_summ, 
-                           x_var = "doymin", 
-                           y_var = "mean_cci", 
-                           y_label = "CCI", 
-                           se_var = "se_cci", 
-                           group_var = "year", 
-                           color_var = "year", 
-                           color_vals = color_vals)+
-  annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
-           y = min(gedi_summ$mean_cci)*1.03, label = paste0("ΔRel: ", rel_df['mean_cci', 'rel_ampl'], "%"), hjust = 0, size = 4)+
-  geom_rect(
-    data = glob_szn_rects,
-    aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
-    inherit.aes = FALSE,
-    alpha = 0.2
-  ) +
-  scale_fill_identity()
-
-plot_cci
-
-# Combine the plots into a grid with a shared legend below
-yearly_trend_plot <- (
-  (plot_sif + theme(legend.position = "none")) |
-    (plot_comb_fescnirv + theme(legend.position = "none"))
-) /
-  (
-    (plot_sif_par + theme(legend.position = "none")) |
-      (plot_comb_pai + theme(legend.position = "none"))
-  ) /
-  (
-    (plot_phif + theme(legend.position = "none")) |
-      (plot_tocpai + theme(legend.position = "none"))
-  )/
-  (
-    (plot_cci + theme(legend.position = "none")) |
-      (plot_prinar + theme(legend.position = "bottom"))
-  )+
-  plot_layout(guides = "collect") & 
-  theme(legend.position = "bottom")
-
-yearly_trend_plot
-
-# Save plot
-ggsave(paste0(figdir, "/multiyear_abs_glob_trends.png"), yearly_trend_plot, dpi = 300, width = 11, height = 8)
+# 
+# # Prepare the data in long format with variable names and corresponding standard errors
+# pai_summ_long <- gedi_summ %>%
+#   pivot_longer(cols = c(mean_pai_toc, mean_pai, mean_modis_lai),
+#                names_to = "variable",
+#                values_to = "value") %>%
+#   mutate(se = case_when(
+#     variable == "mean_pai_toc" ~ se_pai_toc,
+#     variable == "mean_pai" ~ se_pai,
+#     variable == "mean_modis_lai" ~ se_modis_lai
+#   ),
+#   variable_label = case_when(
+#     variable == "mean_pai_toc" ~ "Canopy PAI",
+#     variable == "mean_pai" ~ "PAI",
+#     variable == "mean_modis_lai" ~ "MODIS LAI"
+#   ))
+# 
+# 
+# fescnirv_summ_long <- gedi_summ %>%
+#   pivot_longer(cols = c(mean_fesc, mean_nirv),
+#                names_to = "variable",
+#                values_to = "value") %>%
+#   mutate(se = case_when(
+#     variable == "mean_fesc" ~ se_fesc,
+#     variable == "mean_nirv" ~ se_nirv
+#   ),
+#   variable_label = case_when(
+#     variable == "mean_fesc" ~ "Fesc",
+#     variable == "mean_nirv" ~ "NIRv"
+#   ))
+# 
+# # Find the max point of each line for annotation placement
+# # Pre-defined annotation positions
+# annotation_positions <- data.frame(
+#   x = c(50, 50, 50),      # Example x positions (center of DOY range)
+#   y = c(5.9, 3.5, 2.1),      # Positions above the max values of each line
+#   label = c("MODIS LAI", "Total PAI", "Canopy PAI")
+# )
+# 
+# annotation_positions2 <- data.frame(
+#   x = c(0, 0),      # Example x positions (center of DOY range)
+#   y = c(0.34, 0.25),      # Positions above the max values of each line
+#   label = c("Fesc", "NIRv")
+# )
+# 
+# #Define helper function to calculate absolute symmetric relative difference (%)
+# get_rel_ampl <- function(data, var) {
+#   vals <- data[[var]]
+#   vals <- vals[!is.na(vals)]
+#   
+#   if (length(vals) == 0) return(NA)
+#   
+#   min_val <- min(vals)
+#   max_val <- max(vals)
+#   
+#   # Avoid division by zero or exploding % from near-zero
+#   if (abs(min_val) + abs(max_val) == 0) return(0)
+#   
+#   rel_ampl <- round(abs(max_val - min_val) / mean(abs(c(min_val, max_val))) * 100, 1)
+#   return(rel_ampl)
+# }
+# 
+# chngvars <- c("mean_sif_par", "mean_sif743_cor", "mean_pai_toc", "mean_pai", "mean_modis_lai", "mean_phif", "mean_nirv", "mean_fesc", "mean_fpar", "mean_cci", "mean_pri_nar")
+# 
+# # Apply both functions in one go
+# rel_list <- lapply(chngvars, function(v) {
+#   list(
+#     rel_ampl = get_rel_ampl(gedi_yr_summ, v)
+#   )
+# })
+# names(rel_list) <- chngvars
+# rel_df <- do.call(rbind, lapply(rel_list, as.data.frame))
+# rel_df
+# 
+# # Create the combined plot with annotations
+# plot_comb_pai <- ggplot(pai_summ_long, 
+#                         aes(x = doymin,
+#                             y = value,
+#                             group = interaction(year, variable),
+#                             color = year)) +
+#   geom_line(linewidth = 0.4, alpha = 0.9) +
+#   geom_point() +
+#   geom_errorbar(aes(ymin = value - se, ymax = value + se), 
+#                 linewidth = 0.3, alpha = 0.9) +
+#   labs(x = "Day of Year", 
+#        y = expression("LAI Product (" * m^2/m^2 * ")"), 
+#        color = "Year") +
+#   theme_classic() +
+#   scale_color_manual(values = color_vals) +
+#   scale_y_continuous(limits = c(3.7, 6.05), labels = scales::label_number(accuracy = 0.01))+
+#   annotate("text", x = 0, y = 6, 
+#            label = annotation_positions$label[1], hjust = 0, color = "black", size = 4) +
+#   annotate("text", x = 0, y = 4.45, 
+#            label = annotation_positions$label[2], hjust = 0, color = "black", size = 4) +
+#   annotate("text", x = 70,
+#            y = 4.45, label = paste0("ΔRel: ", rel_df['mean_pai', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   annotate("text", x = 70,
+#            y = 6, label = paste0("ΔRel: ", rel_df['mean_modis_lai', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   geom_rect(
+#     data = glob_szn_rects,
+#     aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
+#     inherit.aes = FALSE,
+#     alpha = 0.2
+#   ) +
+#   scale_fill_identity()
+# 
+# plot_comb_pai
+# 
+# plot_tocpai <- create_yr_plot(gedi_summ, 
+#                               x_var = "doymin", 
+#                               y_var = "mean_pai_toc", 
+#                               y_label = "TOC PAI", 
+#                               se_var = "se_pai_toc", 
+#                               group_var = "year", 
+#                               color_var = "year", 
+#                               color_vals = color_vals,
+#                               y_limits = c(1, 1.8))+
+#   geom_smooth(method = 'gam', se = FALSE, lwd = 0.6)+
+#   labs(x = "Day of Year", 
+#        y = expression("Canopy PAI (" * m^2/m^2 * ")"), 
+#        color = "Year") +
+#   annotate("text", x = min(gedi_summ$doymin),
+#            y = 1*1.02, label = paste0("ΔRel: ", rel_df['mean_pai_toc', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   geom_rect(
+#     data = glob_szn_rects,
+#     aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
+#     inherit.aes = FALSE,
+#     alpha = 0.2
+#   ) +
+#   scale_fill_identity()
+# 
+# plot_tocpai
+# 
+# # GeomLine# Create a combined plot
+# plot_comb_fescnirv <- ggplot(fescnirv_summ_long,
+#                              aes(x = doymin,
+#                                  y = value,
+#                                  group = interaction(year, variable),
+#                                  color = year)) +
+#   geom_line() +
+#   geom_point() +
+#   geom_errorbar(aes(ymin = value - se, ymax = value + se),
+#                 linewidth = 0.3, alpha = 0.9) +
+#   labs(x = "Day of Year",
+#        y = expression("Fesc and NIRv"),
+#        color = "Year") +
+#   theme_classic() +
+#   scale_color_manual(values = color_vals) +
+#   scale_y_continuous(limits = c(0.23, 0.37), labels = scales::label_number(accuracy = 0.01))+
+#   annotate("text", x = 0, hjust = 0, y = annotation_positions2$y[1],
+#            label = annotation_positions2$label[1], color = "black", size = 4) +
+#   annotate("text", x = 0, hjust = 0, y = annotation_positions2$y[2],
+#            label = annotation_positions2$label[2], color = "black", size = 4) +
+#   annotate("text", x = 45,
+#            y = 0.25, label = paste0("ΔRel: ", rel_df['mean_nirv', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   annotate("text", x = 45,
+#            y = 0.34, label = paste0("ΔRel: ", rel_df['mean_fesc', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   geom_rect(
+#     data = glob_szn_rects,
+#     aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
+#     inherit.aes = FALSE,
+#     alpha = 0.2
+#   ) +
+#   scale_fill_identity()
+# 
+# plot_comb_fescnirv
+# 
+# # SIF/PAR plot
+# plot_sif_par <- create_yr_plot(gedi_summ, 
+#                                x_var = "doymin", 
+#                                y_var = "mean_sif_par", 
+#                                y_label = expression("SIF/PAR ("*sr^{-1}*"·"*nm^{-1}*")"), 
+#                                se_var = "se_sif_par", 
+#                                group_var = "year", 
+#                                color_var = "year", 
+#                                color_vals = color_vals,
+#                                y_limits = c(0.0000018, 0.0000039))+
+#   geom_smooth(method = 'gam', se = FALSE, lwd = 0.6)+
+#   annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
+#            y = 0.0000018*1.03, label = paste0("ΔRel: ", rel_df['mean_sif_par', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   geom_rect(
+#     data = glob_szn_rects,
+#     aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
+#     inherit.aes = FALSE,
+#     alpha = 0.2
+#   ) +
+#   scale_fill_identity()
+# 
+# plot_sif_par
+# 
+# # SIF plot
+# plot_sif <- create_yr_plot(gedi_summ, 
+#                            x_var = "doymin", 
+#                            y_var = "mean_sif743_cor", 
+#                            y_label = expression("SIF ("*mW*"·"*m^{-2}*"·"*sr^{-1}*"·"*nm^{-1}*")"), 
+#                            se_var = "se_sif743_cor", 
+#                            group_var = "year", 
+#                            color_var = "year", 
+#                            color_vals = color_vals)+
+#   geom_smooth(method = 'gam', se = FALSE, lwd = 0.6)+
+#   annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
+#            y = 0.39*1.02, label = paste0("ΔRel: ", rel_df['mean_sif743_cor', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   geom_rect(
+#     data = glob_szn_rects,
+#     aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
+#     inherit.aes = FALSE,
+#     alpha = 0.2
+#   ) +
+#   scale_fill_identity()
+# 
+# plot_sif
+# 
+# # PhiF plot
+# plot_phif <- create_yr_plot(gedi_summ, 
+#                             x_var = "doymin", 
+#                             y_var = "mean_phif", 
+#                             y_label = "Phi F", 
+#                             se_var = "se_phif", 
+#                             group_var = "year", 
+#                             color_var = "year", 
+#                             color_vals = color_vals)+
+#   annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
+#            y = 0.000008*1.01, label = paste0("ΔRel: ", rel_df['mean_nirv', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   geom_rect(
+#     data = glob_szn_rects,
+#     aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
+#     inherit.aes = FALSE,
+#     alpha = 0.2
+#   ) +
+#   scale_fill_identity()
+# 
+# plot_phif
+# 
+# # PRI narrowband
+# plot_prinar <- create_yr_plot(gedi_summ, 
+#                               x_var = "doymin", 
+#                               y_var = "mean_pri_nar", 
+#                               y_label = "PRI (narrow)", 
+#                               se_var = "se_pri_nar", 
+#                               group_var = "year", 
+#                               color_var = "year", 
+#                               color_vals = color_vals)+
+#   annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
+#            y = -0.0893, label = paste0("ΔRel: ", rel_df['mean_nirv', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   geom_rect(
+#     data = glob_szn_rects,
+#     aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
+#     inherit.aes = FALSE,
+#     alpha = 0.2
+#   ) +
+#   scale_fill_identity()
+# 
+# plot_prinar
+# 
+# # CCI plot
+# plot_cci <- create_yr_plot(gedi_summ, 
+#                            x_var = "doymin", 
+#                            y_var = "mean_cci", 
+#                            y_label = "CCI", 
+#                            se_var = "se_cci", 
+#                            group_var = "year", 
+#                            color_var = "year", 
+#                            color_vals = color_vals)+
+#   annotate("text", x = min(gedi_summ$doymin, na.rm = TRUE),
+#            y = min(gedi_summ$mean_cci)*1.03, label = paste0("ΔRel: ", rel_df['mean_cci', 'rel_ampl'], "%"), hjust = 0, size = 4)+
+#   geom_rect(
+#     data = glob_szn_rects,
+#     aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf, fill = fill),
+#     inherit.aes = FALSE,
+#     alpha = 0.2
+#   ) +
+#   scale_fill_identity()
+# 
+# plot_cci
+# 
+# # Combine the plots into a grid with a shared legend below
+# yearly_trend_plot <- (
+#   (plot_sif + theme(legend.position = "none")) |
+#     (plot_comb_fescnirv + theme(legend.position = "none"))
+# ) /
+#   (
+#     (plot_sif_par + theme(legend.position = "none")) |
+#       (plot_comb_pai + theme(legend.position = "none"))
+#   ) /
+#   (
+#     (plot_phif + theme(legend.position = "none")) |
+#       (plot_tocpai + theme(legend.position = "none"))
+#   )/
+#   (
+#     (plot_cci + theme(legend.position = "none")) |
+#       (plot_prinar + theme(legend.position = "bottom"))
+#   )+
+#   plot_layout(guides = "collect") & 
+#   theme(legend.position = "bottom")
+# 
+# yearly_trend_plot
+# 
+# # Save plot
+# ggsave(paste0(figdir, "/multiyear_abs_glob_trends.png"), yearly_trend_plot, dpi = 300, width = 11, height = 8)
 
 
 ## END SCRIPT ##

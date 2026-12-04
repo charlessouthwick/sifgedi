@@ -6,6 +6,9 @@
 library(terra)
 library(viridis)
 
+rm(list=ls())
+gc()
+
 #Load processed data to facilitate plotting
 boxwd <- "/Users/charlessouthwick/Library/CloudStorage/Box-Box/sifgedi"
 
@@ -90,22 +93,52 @@ lbls[length(lbls)] <- ">180"
 
 # Figure 1 -----------------------------------
 
-#png(paste0(figdir, "/new_fig1_rel_ampl_plots_v2aug17.png"), units = 'in', width = 7, height = 5, res = 600)
-#tiff(paste0(figdir, "/new_fig1_rel_ampl_plots_v2aug17.tiff"), units = 'in', width = 7, height = 5, res = 600)
-cairo_pdf(paste0(figdir, "/new_fig1_rel_ampl_plots_v2aug17.pdf"), width = 7, height = 5)
+#png(paste0(figdir, "/new_fig1_rel_ampl_plots_v3nov22.png"), units = 'in', width = 7, height = 5, res = 600)
+#tiff(paste0(figdir, "/new_fig1_rel_ampl_plots_v3nov22.tiff"), units = 'in', width = 7, height = 5, res = 600)
+cairo_pdf(paste0(figdir, "/new_fig1_rel_ampl_plots_v3nov22.pdf"), width = 7.7, height = 5)
 
 par(mfrow = c(2, 2))
 
 # relabel the factor levels
-new_levels <- data.frame(
-  ID = 0:3,
-  region = c("Central", "Northern", "Northwest", "Southern")
-)
+# new_levels <- data.frame(
+#   ID = 0:3,
+#   region = c("Central", "Northern", "Northwest", "Southern")
+# )
 
 # assign new categories
+# levels(georeg_agg_r) <- new_levels
+# plot(georeg_agg_r$region, main = "Ecoregions")
+# plot(georeg_agg, add = T, lwd = 1.2, border = "black")
+# add_fig_letter_2x2("(a)")
+
+# # Add inset map in bottom right
+# inset(
+#   south_am,
+#   loc = "bottomright",
+#   scale = 0.15,
+#   background = NA,
+#   perimeter = TRUE,
+#   pper = list(col = "black", lwd = 0.4),
+#   box = highlight_ext,
+#   pbox = list(col = "red", lwd = 1)
+# )
+
+# Relabel the factor levels
+new_levels <- data.frame(
+  ID     = 0:3,
+  region = c("Central", "Northern", "Northwest", "Southern")
+)
 levels(georeg_agg_r) <- new_levels
-plot(georeg_agg_r$region, main = "Ecoregions")
-plot(georeg_agg, add = T, lwd = 1.2, border = "black")
+
+# Dissolve the categorical raster to one polygon per ecoregion (keeps 'region' attribute)
+eco_v <- as.polygons(georeg_agg_r)
+eco_pts <- centroids(eco_v, inside = TRUE)
+
+plot(prec_n_low, col = viridis(100, option = "magma"), main = "16-d periods with < 50 mm precip", plg = list(title = "n"))
+plot(georeg_agg, add = T, lwd = 1.3, border = "cadetblue")
+text(eco_pts, labels = eco_pts$region,
+     cex = 0.65, font = 2, col = "black",
+     halo = TRUE, hc = "white", hw = 0.10) 
 add_fig_letter_2x2("(a)")
 
 # Add inset map in bottom right
@@ -120,16 +153,16 @@ inset(
   pbox = list(col = "red", lwd = 1)
 )
 
-plot(prec_n_low, col = viridis(100, option = "magma"), main = "Periods with precip < 50 mm", plg = list(title = "# prds."))
-plot(georeg_agg, add = T, lwd = 1.2, border = "cadetblue")
+plot(rel_ampl_clip$sif_parm, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = "Relative change in SIF/PAR", plg = list(at = brks, labels = lbls, title = "ΔRel. %"))
+plot(georeg_agg, add = T, lwd = 1.3, border = "black")
 add_fig_letter_2x2("(b)")
 
-plot(rel_ampl_clip$sif_parm, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = "Relative change in SIF/PAR", plg = list(at = brks, labels = lbls, title = "Δ%"))
-plot(georeg_agg, add = T, lwd = 1, border = "black")
+plot(rel_ampl_clip$pai_toc, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = expression(bold("Relative change in")~bold(PAI[TOC])), plg = list(at = brks, labels = lbls, title = "ΔRel. %"))
+plot(georeg_agg, add = T, lwd = 1.3, border = "black")
 add_fig_letter_2x2("(c)")
 
-plot(rel_ampl_clip$pai_toc, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = expression(bold("Relative change in")~bold(PAI[TOC])), plg = list(at = brks, labels = lbls, title = "Δ%"))
-plot(georeg_agg, add = T, lwd = 1, border = "black")
+plot(rel_ampl_clip$modis_lai, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = "Relative change in MODIS LAI", plg = list(at = brks, labels = lbls, title = "ΔRel. %"))
+plot(georeg_agg, add = T, lwd = 1.3, border = "black")
 add_fig_letter_2x2("(d)")
 
 # Finalize and write to file
@@ -138,36 +171,83 @@ dev.off()
 par(mfrow = c(1,1))
 
 
+################
+#TEMP:
+#cairo_pdf(paste0(figdir, "/new_fig1_rel_ampl_plots_v2aug17.pdf"), width = 7, height = 5)
+# tiff(paste0(figdir, "/presentation_rel_ampl_lai_v2nov10.tiff"), units = 'in', width = 10, height = 5, res = 600)
+# 
+# par(mfrow = c(1, 3))
+# 
+# plot(rel_ampl_clip$sif_parm, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = "Change in SIF/PAR", plg = list(at = brks, labels = lbls, title = "Δ%"))
+# plot(georeg_agg, add = T, lwd = 1, border = "black")
+# #add_fig_letter_2x2("(c)")
+# 
+# plot(rel_ampl_clip$pai_toc, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = expression(bold("Change in")~bold(PAI[TOC])), plg = list(at = brks, labels = lbls, title = "Δ%"))
+# plot(georeg_agg, add = T, lwd = 1, border = "black")
+# #add_fig_letter_2x2("(d)")
+# 
+# plot(rel_ampl_clip$modis_lai, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = "Change in MODIS LAI", plg = list(at = brks, labels = lbls, title = "Δ%"))
+# plot(georeg_agg, add = T, lwd = 1.2, border = "black")
+# #add_fig_letter_3x2("(b)")
+# 
+# # Finalize and write to file
+# dev.off()
+# 
+# par(mfrow = c(1,1))
+# 
+# 
+# tiff(paste0(figdir, "/presentation_rel_ampl_pigs_v2nov10.tiff"), units = 'in', width = 10, height = 5, res = 600)
+# 
+# par(mfrow = c(1, 3))
+# 
+# plot(rel_ampl_clip$sif_parm, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = "Change in SIF/PAR", plg = list(at = brks, labels = lbls, title = "Δ%"))
+# plot(georeg_agg, add = T, lwd = 1, border = "black")
+# #add_fig_letter_2x2("(c)")
+# 
+# plot(pace_ampl_clip$cci, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = expression(bold("Change in PACE CI"[re])), plg = list(at = brks, labels = lbls, title = "Δ%"))
+# plot(georeg_agg, add = T, lwd = 1.2, border = "black")
+# #add_fig_letter_2x2("(d)")
+# 
+# plot(pace_ampl_clip$chlcar, col = viridis(150, option = "viridis", begin = 0.05, direction = 1), range = c(0, 180), main = "Change in Chl:Car", plg = list(at = brks, labels = lbls, title = "Δ%"))
+# plot(georeg_agg, add = T, lwd = 1.2, border = "black")
+# #add_fig_letter_3x2("(b)")
+# 
+# # Finalize and write to file
+# dev.off()
+# 
+# par(mfrow = c(1,1))
+# #############
+
 
 # Supplemental Figure -----------------------------------------------
 
 # Set output PNG file
 #png(paste0(figdir, "/new_pace_rel_ampl_plots.png"), units = 'in', width = 7, height = 5, res = 300)
-tiff(paste0(figdir, "/new_pace_rel_ampl_plots_v2aug17.tiff"), units = 'in', width = 7, height = 5, res = 600)
+tiff(paste0(figdir, "/new_pace_rel_ampl_plots_v3nov23.tiff"), units = 'in', width = 8, height = 6, res = 600)
 
 par(mfrow = c(3,2))
 
-plot(rel_ampl_clip$sif_parm, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = "Change in SIF/PAR", plg = list(at = brks, labels = lbls, title = "Δ%"))
+plot(rel_ampl_clip$sif_parm, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = "Change in SIF/PAR", plg = list(at = brks, labels = lbls, title = "ΔRel. %"))
 plot(georeg_agg, add = T, lwd = 1.2, border = "black")
 add_fig_letter_3x2("(a)")
 
-plot(rel_ampl_clip$modis_lai, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = "Change in MODIS LAI", plg = list(at = brks, labels = lbls, title = "Δ%"))
+plot(rel_ampl_clip$fesc_tropo_refl, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = expression(bold("Change in ") * bolditalic("f")[bolditalic("esc.proxy; TROPOSIF")]), plg = list(at = brks, labels = lbls, title = "ΔRel. %"))
 plot(georeg_agg, add = T, lwd = 1.2, border = "black")
 add_fig_letter_3x2("(b)")
 
-plot(pace_ampl_clip$cire, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = expression(bold("Change in PACE CI"[re])), plg = list(at = brks, labels = lbls, title = "Δ%"))
+plot(pace_ampl_clip$cire, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = expression(bold("Change in CI"['re; PACE'])), plg = list(at = brks, labels = lbls, title = "ΔRel. %"))
 plot(georeg_agg, add = T, lwd = 1.2, border = "black")
 add_fig_letter_3x2("(c)")
 
-plot(rel_ampl_clip$fesc_tropo_refl, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = expression(bold("Change in TROPOSIF F"[esc])), plg = list(at = brks, labels = lbls, title = "Δ%"))
+plot(rel_ampl_clip$fesc, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = expression(bold("Change in ") * bolditalic("f")[bolditalic("esc.proxy; MODIS")]), plg = list(at = brks, labels = lbls, title = "ΔRel. %"))
 plot(georeg_agg, add = T, lwd = 1.2, border = "black")
 add_fig_letter_3x2("(d)")
 
-plot(pace_ampl_clip$cci, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = "Change in PACE CCI", plg = list(at = brks, labels = lbls, title = "Δ%"))
+plot(pace_ampl_clip$cci, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = expression(bold("Change in CCI"['PACE'])), plg = list(at = brks, labels = lbls, title = "ΔRel. %"))
 plot(georeg_agg, add = T, lwd = 1.2, border = "black")
 add_fig_letter_3x2("(e)")
 
-plot(rel_ampl_clip$cci, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = expression(bold("Change in MODIS CCI")), plg = list(at = brks, labels = lbls, title = "Δ%"))
+plot(rel_ampl_clip$cci, col = viridis(100, option = "plasma", begin = 0.1, end = 0.9, direction = 1), range = c(0, 180), main = expression(bold("Change in CCI"['MODIS'])), plg = list(at = brks, labels = lbls, title = "ΔRel. %"))
 plot(georeg_agg, add = T, lwd = 1.2, border = "black")
 add_fig_letter_3x2("(f)")
 
